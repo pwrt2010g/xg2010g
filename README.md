@@ -10,7 +10,7 @@ Gemtek XG2010G（Airoha AN7581）自用 QWRT 定制固件，基于 naoki66 上�
 ## 特性
 
 - **PPE 硬件加速**：三项加速默认全开（flow offloading / hw offload），PPE `bind_rate=2` pps，含 `flow_stats` 修复（9999-49）与开机清 `PSE_FC_CFG bit22` 防 PSE 缓冲区占满
-- **多拨与 VLAN**：三路 PPPoE（pppoe-wan / wan1 / wan2）+ macvlan，VLAN 816 / 802.1ad，唯一选线源 `probe-line.sh`
+- **多拨与 VLAN**：三路 PPPoE（pppoe-wan / wan1 / wan2）+ macvlan，支持单层 802.1q / 802.1ad VLAN 上层，唯一选线源 `probe-line.sh`
 - **超频**：自启页 `ocboot`，共 9 档（原厂 1200 + 超频 1250–1600 MHz，步进 50 MHz，默认 1200 且默认关闭），BL31 直接重编程 PLL，带温度回落
 - **自建 LuCI 页面**：
   - Airoha SoC Status（帧转发引擎 / PPE 状态）
