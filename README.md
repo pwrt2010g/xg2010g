@@ -1,17 +1,17 @@
 # XG2010G QWRT 固件
 
-Gemtek XG2010G（Airoha AN7581）自用 QWRT 定制固件，基于 naoki66 上游 20261203 定制，当前版本 **20261218-ff201fe2**（v14）。
+Gemtek XG2010G（Airoha AN7581）自用 QWRT 定制固件，基于 naoki66 上游 20261203 定制，当前版本 **20261218-ff201fe3**（v15）。
 
 - 下载 / 在线升级：见 [Releases](../../releases)
-- 当前固件：`pwrt2010g-XG2010G-20261218-ff201fe2-airoha-an7581-gemtek_xg2010g-ubi-squashfs-sysupgrade.itb`（16:36 第 5 版最终版）
-  - MD5：`5389a47ebb5c82a7254feb83e2b0ec94`
-  - SHA256：`a7d8eb8d7b46f2bdc844dde6396a18751f62ec82e9971e8e0490c945e2ce989c`
-  - 大小：47,985,804 字节（内嵌 hsqs 偏移 5,902,336；rootfs MD5 `81815dd731bac57e7535dd866374e363`）
+- 当前固件：`pwrt2010g-XG2010G-20261218-ff201fe3-airoha-an7581-gemtek_xg2010g-ubi-squashfs-sysupgrade.itb`（v15）
+  - MD5：`0cfb37d6ae705e5b051c0c9ea981f3e4`
+  - SHA256：`6119ae74b297a2f83ea5c69e121c778c741e8712678e290a98d767b72cc5977e`
+  - 大小：47,801,484 字节（内嵌 hsqs 偏移 5,713,920；rootfs MD5 `4f278b0d62424c60dde4ca1f74fd0d21`）
 
 ## 特性
 
-- **PPE 硬件加速**：三项加速默认全开（flow offloading / hw offload），PPE `bind_rate=2` pps，含 `flow_stats` 修复（9999-14/15/40 等）与开机清 `PSE_FC_CFG bit22`（9999-49）防 PSE 缓冲区占满
-- **每流加速上限（v14）**：最多 **2 层 VLAN + PPPoE** 全 PPE 硬件加速（802.1q / 802.1ad 与 macvlan 叠层，per-flow 3 封装槽）；veth / 0x9100 / 本机发起 / 代理 / 隧道不加速
+- **PPE 硬件加速**：三项加速默认全开（flow offloading / hw offload），PPE `bind_rate=2` pps；**v15 起 `airoha_ppe_foe_flow_stats_update()` 直接 return，不再把 offload 流改道 PSE 端口 6 / CDM3 / NPU 更新每流统计**（修复测速/突发重启；PPE 硬件转发照常，仅失去可选的每流 NPU 统计；`flow_stats: hardware` 保留）；开机清 `PSE_FC_CFG bit22`（9999-49，`0x00A102EB`）保留作安全约束
+- **每流加速上限（v14 引入，v15 保留）**：最多 **2 层 VLAN + PPPoE** 全 PPE 硬件加速（802.1q / 802.1ad 与 macvlan 叠层，per-flow 3 封装槽）；veth / 0x9100 / 本机发起 / 代理 / 隧道不加速
 - **多拨与 VLAN**：三路 PPPoE（pppoe-wan / wan1 / wan2）+ macvlan，支持 1–2 层 802.1q / 802.1ad VLAN 上层
 - **超频**：自启页 `ocboot`，共 9 档（原厂 1200 + 超频 1250–1600 MHz，步进 50 MHz），**默认开启 1200MHz / performance**（`/etc/airoha-oc.conf`：`OC_MHZ=1200`/`GOVERNOR=performance`/`MAX_FREQ=1200000`；无 `/etc/airoha-oc.user-off`，`/etc/rc.d/S99airoha-overclock` 与 `K10airoha-overclock` 自启链接存在，开机由 `airoha-oc-guard.sh daemon` 生效；页面可手动关闭），BL31 直接重编程 PLL，带温度回落
 - **PON 指示灯**：`ponled` 默认模式二 `traffic`（孔A 光信号 / 孔B 跟随流量，`/etc/config/ponled` `mode=traffic`）
@@ -19,12 +19,21 @@ Gemtek XG2010G（Airoha AN7581）自用 QWRT 定制固件，基于 naoki66 上�
 - **自建 LuCI 页面**：
   - Airoha SoC Status（帧转发引擎 / PPE 状态）
   - 超频自启（ocboot）
+  - NPU 八核心（`状态 → NPU 八核心`，融合版只读监控，8 核 PC/心跳/邮箱/看门狗）
   - PON 指示灯（ponled）
   - 四路 LED 灯效（ledfx）
   - 网口 PHY 复位（phyreset）
   - 在线升级（自建 OTA 页，`config-epoch=3`，升级源为本仓库 `pwrt2010g/xg2010g` 的 GitHub Releases）
 
-## 20261218-ff201fe2 修复记录（保留项与本次变更）
+## 20261218-ff201fe3 修复记录（v15）
+
+- **修复「测速/突发流量一分钟内重启」**：内核 `airoha_ppe_foe_flow_stats_update()` 在 `if (!npu->stats) return;` 后直接 return——不再把已 PPE 硬件卸载的流转发到 PSE 端口 6（CDM3 → NPU core5）做每流统计。根因：NPU fw 1456.62 core5 在突发流量下卡在 `0x8400b0fa–0x8400b114` 不回收队列，P6 OQ 灌满 PSE 共享池（12,032–12,040 / 12,064 页）→ 所有加速流堵死 → `pse-buffer-guard.sh` 重启。**PPE 硬件转发始终保留**（`flow_offloading=1/1`、conntrack 仍 `[HW_OFFLOAD]`），未关 hw offload、未退软件加速、未改 NBQ 换核。
+- **新增「NPU 八核心」融合页**（`状态 → NPU 八核心`，order 16，只读监控）：`usr/libexec/rpcd/luci.airoha_npu`（56,886B `a15f140a…`，+`getNpuCores`）、`acl.d/luci-app-airoha-npu.json`（500B `4b07ae61…`）、`menu.d/luci-app-npu-cores.json`（209B `9f15de8e…`）、`view/airoha_npu/cores.js`（18,871B `5f06776d…`）；本机 fw1456.62 仅只读，控制按钮保留并提示不支持。
+- **内核与镜像**：Linux 6.18.60 `#6 SMP Fri Dec 18 11:30:48 UTC 2026`（Image 14,088,200B md5 `a271971c7dcf64e0ee33dcafe50d476d`；zopfli `kernel-v15.gz` 5,674,821B `661817d3368d365d47f23cb77258afff`）；rootfs 42,086,400B `4f278b0d62424c60dde4ca1f74fd0d21`（3884 条）；itb 47,801,484B（hsqs@5,713,920）；其余模块/默认值/LED/ponled/超频与 v14 逐字节相同（`nf_flow_table.ko` `43a1ec6d…`、`nf_flow_table_inet.ko` `f5c24e15…`、`nft_flow_offload.ko` `50d10c9c…`、`macvlan.ko` `164fa58e…`、`air_en8811h.ko` `3f8f47de…`、`en7581_npu_rv32.bin` `3570aec2…`）。
+- **实测**：保留配置 `sysupgrade -v` 于 20:00 上线；自检 `check-20261218-ff201fe3-on-router.sh`（`17e1b3b0…`，10,888B，59 项）**PASS=59 FAIL=0**；lan2 180 秒 22 并发暴力压测 30.40GiB 下载 + 2.53GiB 上传（2,667 次传输）无重启：PSE 峰值 1.2%（144/12064）、P6 队列 113/113 采样全空（`0x00020000`）、guard 事件 0、PPE drops 全 0、PLL 1400 稳 65–66.4°C。lan1 10000M UP 且有对端真实 `[HW_OFFLOAD]` 流，受 Mac en7 无网络服务/无管理员权限限制未从 Mac 打流。
+- ⚠️ **保留项（v15 起保留，勿拆）**：`pse-buffer-guard.sh` 保留不拆（兜底，非修复主体；换回旧内核或重开流统计改道可能复发）；驱动清 bit22（`PSE_FC_CFG=0x00A102EB`）保留（仅安全约束，非修复主体）。结论仅覆盖「流统计改道 PSE 端口 6 / CDM3 / NPU」这条已知重启根因。
+
+## 20261218-ff201fe2 修复记录（v14，历史留档）
 
 - **修复项（保留不改）**：`ppe_bind_rate=2`（非厂商默认 30；内核模块参数=2、debugfs `ppe0/ppe1 bind_rate=00020002`、summary `bind_rate=00020002` 三处一致）；`flow_stats` 修复（9999-14/15/40 等，现机 `flow_stats: hardware`）；开机清 `PSE_FC_CFG(0x0098) bit22 PSE_PORT6_SHARE_DIS`（9999-49，`airoha_ppe_hw_init()`，防 CDM3/PSE 共享池占满；首条 offload 懒执行，有流后即 `0x00A102EB`）；三项加速默认全开（firewall `flow_offloading=1/hw=1`、`onu-internet offload='1'`、sysctl 6 键=1）；自建页面权限 `luci.naoki66_overview` 755 / `status.js` 644。
 - **本版 v14 内核变更（保留不改）**：flowtable encap 槽 2→3（每流最多 2 层 VLAN + PPPoE）+ `airoha_ppe.c` PON 桥子流 2 层 VLAN/macvlan 支持；重编内核 `#5` + 3 个 netfilter 模块（`nf_flow_table.ko` `43a1ec6d…`、`nf_flow_table_inet.ko` `f5c24e15…`、`nft_flow_offload.ko` `50d10c9c…`）；DTB、macvlan.ko、fw4.uc、NPU 固件沿用。
@@ -39,8 +48,8 @@ Gemtek XG2010G（Airoha AN7581）自用 QWRT 定制固件，基于 naoki66 上�
 ## 刷机
 
 ```sh
-sysupgrade -T /tmp/pwrt2010g-XG2010G-20261218-ff201fe2-airoha-an7581-gemtek_xg2010g-ubi-squashfs-sysupgrade.itb
-sysupgrade -v /tmp/pwrt2010g-XG2010G-20261218-ff201fe2-airoha-an7581-gemtek_xg2010g-ubi-squashfs-sysupgrade.itb
+sysupgrade -T /tmp/pwrt2010g-XG2010G-20261218-ff201fe3-airoha-an7581-gemtek_xg2010g-ubi-squashfs-sysupgrade.itb
+sysupgrade -v /tmp/pwrt2010g-XG2010G-20261218-ff201fe3-airoha-an7581-gemtek_xg2010g-ubi-squashfs-sysupgrade.itb
 ```
 
 - 版本标识格式 `YYYYMMDD-<6~40位小写hex>`，资产名须匹配 `-YYYYMMDD-hex-airoha-an7581-gemtek_xg2010g-ubi-squashfs-sysupgrade.itb`
