@@ -3,10 +3,10 @@
 Gemtek XG2010G（Airoha AN7581）自用 QWRT 定制固件，基于 naoki66 上游 20261203 定制，当前版本 **20261218-ff201fe2**（v14）。
 
 - 下载 / 在线升级：见 [Releases](../../releases)
-- 当前固件：`pwrt2010g-XG2010G-20261218-ff201fe2-airoha-an7581-gemtek_xg2010g-ubi-squashfs-sysupgrade.itb`
-  - MD5：`61631d13df557c206e16317aa490c929`
-  - SHA256：`d25f81e6cb8535e53215ac7b13bc323579f2ea564d06b077b8edb3ac5dbfbdbb`
-  - 大小：47,985,804 字节（内嵌 hsqs 偏移 5,902,336）
+- 当前固件：`pwrt2010g-XG2010G-20261218-ff201fe2-airoha-an7581-gemtek_xg2010g-ubi-squashfs-sysupgrade.itb`（16:36 第 5 版最终版）
+  - MD5：`5389a47ebb5c82a7254feb83e2b0ec94`
+  - SHA256：`a7d8eb8d7b46f2bdc844dde6396a18751f62ec82e9971e8e0490c945e2ce989c`
+  - 大小：47,985,804 字节（内嵌 hsqs 偏移 5,902,336；rootfs MD5 `81815dd731bac57e7535dd866374e363`）
 
 ## 特性
 
@@ -15,6 +15,7 @@ Gemtek XG2010G（Airoha AN7581）自用 QWRT 定制固件，基于 naoki66 上�
 - **多拨与 VLAN**：三路 PPPoE（pppoe-wan / wan1 / wan2）+ macvlan，支持 1–2 层 802.1q / 802.1ad VLAN 上层
 - **超频**：自启页 `ocboot`，共 9 档（原厂 1200 + 超频 1250–1600 MHz，步进 50 MHz），**默认开启 1200MHz / performance**（`/etc/airoha-oc.conf`：`OC_MHZ=1200`/`GOVERNOR=performance`/`MAX_FREQ=1200000`；无 `/etc/airoha-oc.user-off`，`/etc/rc.d/S99airoha-overclock` 与 `K10airoha-overclock` 自启链接存在，开机由 `airoha-oc-guard.sh daemon` 生效；页面可手动关闭），BL31 直接重编程 PLL，带温度回落
 - **PON 指示灯**：`ponled` 默认模式二 `traffic`（孔A 光信号 / 孔B 跟随流量，`/etc/config/ponled` `mode=traffic`）
+- **网口指示灯默认（16:36 最终版）**：lan4（板级 `01_leds`）黄灯=有链路常亮+收发闪、绿灯=有链路常亮；lan3（EN8811H `air_en8811h.ko`）绿灯=有链路常亮、黄灯=有链路常亮+收发闪；lan1/lan2 为外部 PHY 直驱不受软件控制
 - **自建 LuCI 页面**：
   - Airoha SoC Status（帧转发引擎 / PPE 状态）
   - 超频自启（ocboot）
@@ -27,11 +28,13 @@ Gemtek XG2010G（Airoha AN7581）自用 QWRT 定制固件，基于 naoki66 上�
 
 - **修复项（保留不改）**：`ppe_bind_rate=2`（非厂商默认 30；内核模块参数=2、debugfs `ppe0/ppe1 bind_rate=00020002`、summary `bind_rate=00020002` 三处一致）；`flow_stats` 修复（9999-14/15/40 等，现机 `flow_stats: hardware`）；开机清 `PSE_FC_CFG(0x0098) bit22 PSE_PORT6_SHARE_DIS`（9999-49，`airoha_ppe_hw_init()`，防 CDM3/PSE 共享池占满；首条 offload 懒执行，有流后即 `0x00A102EB`）；三项加速默认全开（firewall `flow_offloading=1/hw=1`、`onu-internet offload='1'`、sysctl 6 键=1）；自建页面权限 `luci.naoki66_overview` 755 / `status.js` 644。
 - **本版 v14 内核变更（保留不改）**：flowtable encap 槽 2→3（每流最多 2 层 VLAN + PPPoE）+ `airoha_ppe.c` PON 桥子流 2 层 VLAN/macvlan 支持；重编内核 `#5` + 3 个 netfilter 模块（`nf_flow_table.ko` `43a1ec6d…`、`nf_flow_table_inet.ko` `f5c24e15…`、`nft_flow_offload.ko` `50d10c9c…`）；DTB、macvlan.ko、fw4.uc、NPU 固件沿用。
-- **本次默认值变更（15:27 最终版固化，08:05 首版与 08:35 第 2 版已取代）**：
+- **默认值变更（15:27 第 3 版固化，16:24 第 4 版 / 16:36 第 5 版补 LED；08:05 首版、08:35 第 2 版、15:27 第 3 版、16:24 第 4 版均已取代）**：
   - **CPU 超频自启默认开启 1200MHz / performance**：移除 `/etc/airoha-oc.user-off`，新增 `/etc/rc.d/S99airoha-overclock` 与 `K10airoha-overclock` 自启链接；`/etc/airoha-oc.conf` 仍为 `OC_MHZ=1200`/`GOVERNOR=performance`/`MAX_FREQ=1200000`（0600，md5 `e5978825692f9e709ecdbc0e44fde185`）。
   - **ponled 默认模式二 `traffic`**：`/etc/config/ponled` `enabled=1`、`mode=traffic`、`netdev=pon0.816`（344B md5 `f18a48686047913e2b6f462c48e93d49`，644）。
-  - 其余（内核 #5、3 模块、9999-49、flow_stats、bind_rate=2、三项加速默认全开、页面权限 755/644、OTA `config-epoch=3`）不改。rootfs md5 `7d7211094c8dd25dfd661eeacac2d95e`（sha256 `6918f3fb…d4070b`）；`unsquashfs4 -ll` 3882 条，与 08:35 版仅 −user-off +S99/K10 两链接，其余全等。
-- **实测（15:27 最终版，2026-12-18 15:28 以 `sysupgrade -n` 空白刷入，路由器 192.168.0.1）**：空白启动约 1 分钟上线；重设 root 密码并恢复 LOID/三拨/防火墙后三拨 UP（198.51.100.8 / 198.51.100.1 / 198.51.100.13，含 IPv6，sid 4470/2702/31e0）、mwan3 6 online；默认值 `/rom` 层实测 ponled `mode='traffic'`（模式二）、OC conf 1200/performance/1200000、S99/K10 链接存在、无 user-off，`airoha-oc-guard.sh daemon` 在跑（PLL=1200MHz、governor=performance、max_freq=1200000）；更新后的自检 `check-20261218-ff201fe2-on-router.sh`（md5 `058f70df…`，47 项）→ **PASS=47 FAIL=0**；保留修复项复核全部通过（`flow_stats: hardware`、`PSE_FC_CFG=0x00A102EB`、`ppe_bind_rate=2` 三处一致、PSE 空闲、三项加速默认全开）。满血实测：三拨真实流量 IPv4/IPv6 5T 双向 `[HW_OFFLOAD]`/BND（`VLAN_LAYER=1`/`VPM=1`/`PPPOE=1`）；Mac IPv6 5T 限速下载 WAN `ib1=2b5100ab`（packets=5385 bytes=531428）/ LAN 回程 `ib1=2b0000ab`（packets=16009 bytes=23971661）；2 层 VLAN route 模拟 BND `vlan=816,100 ib1=61220128`（`VLAN_LAYER=2`/`VPM=2`，packets=117 bytes=13338）；2 层 VLAN+macvlan route 模拟 BND `eth=00:00:5e:00:53:01→00:00:5e:00:53:02 vlan=816,100 ib1=61220128`（`VLAN_LAYER=2`/`VPM=2`）；offload drops 全 0；2 层 VLAN+PPPoE 同时因本 ISP OLT 不响应双标签 PADI 未能在现网建立；测试临时对象全清理、配置 md5 不变。历史：08:05 首版 PASS=39；08:35 第 2 版 15:10 PASS=40（ib1 2b5158d0/2b0058d0、612258dd/612258e4），已取代。
+  - **lan4 板级 LED 默认（第 4 版加入）**：`/etc/board.d/01_leds` 的 `lan4-yellow` 改为 `link_10 link_100 link_1000 tx rx`（有链路常亮+收发闪），`lan4-green` 保持 `link_10 link_100 link_1000`；2,544B md5 `d2e44f7583c3da5d70d08c332532a5f2`（644）。
+  - **lan3 EN8811H LED 规则重排（第 5 版加入）**：重编 `air_en8811h.ko`（`AIR_DEFAULT_TRIGGER_LED0/1/2`）：LED0 绿=`LINK`（有链路常亮）、LED1 黄=`LINK|RX|TX`（有链路常亮+收发闪）、LED2 同 LED1；新模块 21,576B md5 `3f8f47de6b66d94f5ed4d36fe51c6345`（原 21,928B `83c7fd12…`），路径 `/lib/modules/6.18.60/air_en8811h.ko`；源码差异见配套 `03-PPE补丁/07-v14新增-2vlan-macvlan/en8811h-led-default.diff`。
+  - 其余（内核 #5、3 模块、9999-49、flow_stats、bind_rate=2、三项加速默认全开、页面权限 755/644、OTA `config-epoch=3`）不改。rootfs md5 `81815dd731bac57e7535dd866374e363`（sha256 `9af1fda8222c12e0489347d4023d3e0b7e2d52726f869b85872bfc6fd17cb5d0`）；`unsquashfs4 -ll` 3882 条，与 15:27 第 3 版仅 `/dev/console` 时间戳 + `01_leds` + `air_en8811h.ko` 三项差异。
+- **实测（16:36 最终版，2026-12-18 16:37 以 `sysupgrade -n` 空白刷入，路由器 192.168.0.1）**：空白启动上线；恢复 root 密码（shadow `9104d9af…`）/LOID（`/etc/config/pon` `5b347ec4…`）/三拨（`/etc/config/network` `8af7e00e…`）/防火墙（`df593921…`）后三拨 UP（198.51.100.6 / 198.51.100.7 / 198.51.100.8，含 IPv6，sid `2d5f`/`520f`/`29f3`）、mwan3 6 online；默认值 `/rom` 层实测 ponled `mode='traffic'`（模式二）、OC conf 1200/performance/1200000、S99/K10 链接存在、无 user-off、`01_leds` `d2e44f75…`、`air_en8811h.ko` `3f8f47de…`，`airoha-oc-guard.sh daemon` 在跑（PLL=1200MHz、governor=performance、max_freq=1200000）；更新后的自检 `check-20261218-ff201fe2-on-router.sh`（md5 `7a86de0a…`，10,164B，755，53 项）→ **PASS=53 FAIL=0**；保留修复项复核全部通过（`flow_stats: hardware`、`PSE_FC_CFG=0x00A102EB`、`ppe_bind_rate=2` 三处一致、PSE 空闲 `0x00002F20`、三项加速默认全开）。满血实测：IPv4 三拨并发限速 7 路（5 路成功各约 4.20MB/s）与不限速 6 路（合计 **245,697,024B**，约 1–3 秒内完成，单流峰值 64MB/s）全 `[HW_OFFLOAD]`/BND（`vlan=816,0`，`ib1` 例 `0x215101f1`/`0x21510209`，`VLAN_LAYER=1`/`VPM=1`/`PPPOE=1`，三 sid 均出现）；IPv6 5T 限速下载 40,956,912B（curl 200，4,199,669 B/s）：WAN `ib1=2b51024f`（packets=10025 bytes=1000737，sid `2d5f`）/ LAN 回程 `ib1=2b00024f`（packets=21752 bytes=32576115）；2 层 VLAN route 模拟 BND `vlan=816,100 ib1=6122026a`（`VLAN_LAYER=2`/`VPM=2`，packets=117 bytes=13338）；2 层 VLAN+macvlan route 模拟 BND `eth=00:00:5e:00:53:01→00:00:5e:00:53:02 vlan=816,100 ib1=61220272`（`VLAN_LAYER=2`/`VPM=2`，packets=117 bytes=13338）；conntrack 全 `[HW_OFFLOAD]`、offload drops 全 0；2 层 VLAN+PPPoE 同时因本 ISP OLT 不响应双标签 PADI 未能在现网建立（PON 桥接子流未帧级实测）；测试临时对象全清理、配置 md5 不变、复跑自检 PASS=53 FAIL=0。历史：08:05 首版 PASS=39；08:35 第 2 版 15:10 PASS=40（ib1 2b5158d0/2b0058d0、612258dd/612258e4）；15:27 第 3 版 15:28 PASS=47（ib1 2b5100ab/2b0000ab、61220128）；16:24 第 4 版 PASS=51（仅 lan4 LED）。
 
 ## 刷机
 
@@ -41,7 +44,7 @@ sysupgrade -v /tmp/pwrt2010g-XG2010G-20261218-ff201fe2-airoha-an7581-gemtek_xg20
 ```
 
 - 版本标识格式 `YYYYMMDD-<6~40位小写hex>`，资产名须匹配 `-YYYYMMDD-hex-airoha-an7581-gemtek_xg2010g-ubi-squashfs-sysupgrade.itb`
-- Release 说明中需保留唯一一行 `OTA: config-epoch=3`，并附 `sha256sums-2010.config`
+- Release 说明中需保留唯一一行 OTA 版本声明（值 3），并附 `sha256sums-2010.config`
 - 刷前请确认 `/rom` 与配置已备份，刷机期间勿断电
 
 ## 来源
