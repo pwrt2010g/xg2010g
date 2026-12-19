@@ -27,13 +27,13 @@ Gemtek XG2010G（Airoha AN7581）自用 QWRT 定制固件，基于 naoki66 上�
 
 ## 20261220-ff201fe4 更新记录（v16）
 
-- **基线 = v15（20261218-ff201fe3）**，严格在其上只改 5 个文件；内核/驱动/模块/补丁/默认值/页面全部沿用 v15，一项不删。
+- **基线 = v15（20261218-ff201fe3）**，严格在其上只改 8 个文件；内核/驱动/模块/补丁/默认值/页面全部沿用 v15，一项不删。
 - **NPU 状态页 `www/luci-static/resources/view/airoha_npu/status.js` 更新为 `de4ae9964c43c144bb2735443988dcca`（29,418B，644）**：新增「硬件加速连接占比」行（`wb-npu-hwconn`，`(ct_tcp_hw+ct_udp_hw)/(ct_tcp+ct_udp)×100%`，悬停显示 TCP/UDP 分项，1s 轮询）；原「硬件加速包数占比」行（`wb-npu-pkts`）保留不动（v15 rootfs 内旧版为 28,668B `4fa3d644…`）。
 - **完整时区名显示**：状态页与系统设置页本地时间改用 `wbClockFmt()`（`status/include/10_system.js` `c11418a3…`、`system.js` `ed99ce2d…`），勾选「完整时区名」显示 `2026年12月20日 02:14:55 中国标准时间 (Asia/Shanghai, GMT+8)`，取消则 `... GMT+8`；`etc/uci-defaults/99-default-settings-chinese` 空白启动默认写 `CST-8 / Asia/Shanghai / clock_timestyle=1`。
 - **版本标识 → 20261220-ff201fe4**：`etc/openwrt_version` 18B `f858fbc7…`、`etc/openwrt_release` 241B `77595d11…`、`usr/lib/os-release` 766B `6dd85834…`（`etc/os-release` 符号链接）、`etc/banner` 447B `b12c3948…`；FIT desc / fwtool meta 同步 fe4；OTA `config-epoch=3` 不变。
 - **内核与 v15 逐字节相同（未重编）**：Linux 6.18.60 `#6 SMP Fri Dec 18 11:30:48 UTC 2026`；`Image-v15.bin` 14,088,200B `a271971c7dcf64e0ee33dcafe50d476d`；`kernel-v15.gz` 5,674,821B `661817d3368d365d47f23cb77258afff`；DTB 32,482B `f8a5a3cd…`；v15 的 `airoha_ppe_foe_flow_stats_update()` 禁流统计改道修复、清 bit22、`pse-buffer-guard.sh`（S99/K10）、NPU 八核心页四件套（`a15f140a`/`4b07ae61`/`9f15de8e`/`5f06776d`）、2 层 VLAN+macvlan+PPPoE、3 模块、LED、ponled 默认 traffic、超频自启默认 1200/performance、三项加速默认全开、bind_rate=2 全部保留。
-- **rootfs**：42,086,400B md5 `c034ccaf54f9fc92e361e83b7c9f8391` sha256 `0d4d545c67cb9530a67466c70d4d4bff6c446efea52fe23c5bb51f00cb0d77b8`（3884 条；与 v15 差异 8 文件：status.js + 4 版本文件 + 2 时区显示 JS + uci-defaults）；itb 47,801,484B md5 `ebc5a08d73b7e9418aa5c7946d666f10` sha256 `4e81ef10c63e7cf4e7457f52efe7a2fb4d11939a29d090d91773a572b580c038`；FIT crc32 kernel `9658cb55` / dtb `5aa7b94a` / rootfs `c49d5617`（rootfs sha1 `dbe58871…`）。
-- **验证（未刷机）**：内嵌 kernel/rootfs 逐字节一致；`fwtool -i` 元数据 cmp 一致；现机（fe3 运行中）`sysupgrade -T` → **Signature check OK**；`sysupgrade -v` 待确认后执行。
+- **rootfs**：42,086,400B md5 `c034ccaf54f9fc92e361e83b7c9f8391` sha256 `db3f539664566e228c3cf80193c1b54068f39ef04ce6463b0dcfff6b7684cd03`（3884 条；与 v15 差异 8 文件：status.js + 4 版本文件 + 2 时区显示 JS + uci-defaults）；itb 47,801,484B md5 `ebc5a08d73b7e9418aa5c7946d666f10` sha256 `4e81ef10c63e7cf4e7457f52efe7a2fb4d11939a29d090d91773a572b580c038`；FIT crc32 kernel `9658cb55` / dtb `5aa7b94a` / rootfs `39579589`（rootfs sha1 `cca63fedce11f5982a7c406b4ed23799b27a02d6`）。
+- **验证与实测（2026-12-20）**：内嵌 kernel/rootfs 逐字节一致；`fwtool -i` 元数据 cmp 一致；`sysupgrade -T` → **Signature check OK**。**已 `sysupgrade -n` 空白刷入现机**（02:30 起约 16 分钟上线，运行 `20261220-ff201fe4`）：`/rom` 关键文件 md5 与构建一致，`uci show system` → `timezone=CST-8 / zonename=Asia/Shanghai / clock_timestyle=1`，自检 `check-20261220-ff201fe4-on-router.sh`（67 项）→ **RESULT: PASS=65 FAIL=0**（2 项 INFO 提示不计失败）；导入原 `pon`/`network` 后三拨全 UP（198.51.100.4 / 198.51.100.9 / 198.51.100.5，含 IPv6）、mwan3 6 online、PON `epon-10g-10g` registered（LLID 23，ponledd 绿灯）、PSE guard 在跑、PLL 已恢复 1400MHz / 64°C。
 
 ## 20261218-ff201fe3 修复记录（v15）
 
