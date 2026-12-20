@@ -1,12 +1,13 @@
 # XG2010G QWRT 固件
 
-Gemtek XG2010G（Airoha AN7581）自用 QWRT 定制固件，基于 naoki66 上游 20261203 定制，当前版本 **20261220-ff201fe4**（v16）。
+Gemtek XG2010G（Airoha AN7581）自用 QWRT 定制固件，基于 naoki66 上游 20261203 定制，当前版本 **20261220-ff201fe5**（v17）。
 
 - 下载 / 在线升级：见 [Releases](../../releases)
-- 当前固件：`pwrt2010g-XG2010G-20261220-ff201fe4-airoha-an7581-gemtek_xg2010g-ubi-squashfs-sysupgrade.itb`（v16）
-  - MD5：`ebc5a08d73b7e9418aa5c7946d666f10`
-  - SHA256：`4e81ef10c63e7cf4e7457f52efe7a2fb4d11939a29d090d91773a572b580c038`
-  - 大小：47,801,484 字节（内嵌 hsqs 偏移 5,713,920；rootfs MD5 `c034ccaf54f9fc92e361e83b7c9f8391`）
+- 当前固件：`pwrt2010g-XG2010G-20261220-ff201fe5-airoha-an7581-gemtek_xg2010g-ubi-squashfs-sysupgrade.itb`（v17）
+  - MD5：`f3782f32e4cb1a8beb10a8151cf15fb0`
+  - SHA256：`18376fdeb6c899b2bc45f95d0e260deb4126904d37607741e0e2ad98968d3b58`
+  - 大小：48,923,916 字节（内嵌 hsqs 偏移 5,713,920；rootfs 43,208,704 B MD5 `f8b1d4db5f316235f9e71dddd375c027`）
+- 上一版（保留回退）：v16 `20261220-ff201fe4`，47,801,484 字节 MD5 `ebc5a08d73b7e9418aa5c7946d666f10`
 
 ## 特性
 
@@ -24,6 +25,17 @@ Gemtek XG2010G（Airoha AN7581）自用 QWRT 定制固件，基于 naoki66 上�
   - 四路 LED 灯效（ledfx）
   - 网口 PHY 复位（phyreset）
   - 在线升级（自建 OTA 页，`config-epoch=3`，升级源为本仓库 `pwrt2010g/xg2010g` 的 GitHub Releases）
+
+## 20261220-ff201fe5 更新记录（v17）
+
+- **基线 = v16（20261220-ff201fe4）**，严格做增量，v16 全部内容（内核/驱动/模块/补丁/页面/默认值/rootfs 3882 条）一项不少、0 删除；v17 只加三件事：
+- **rootfs 预装 iStore 0.2.1-r1 整套（19 个 apk 包，376 → 395；`/etc/apk/world` 376 → 382 行）**：显式 6 包（`luci-app-store`、`luci-lib-taskd`、`luci-lib-xterm`、`mount-utils`、`script-utils`、`coreutils-stty`）+ 自动依赖 13 包（`taskd`、`tar`、`xz`、`xz-utils`、`bzip2`、`libzstd`、`liblzma`、`libbz2-1.0`、`libacl`、`libattr`、`libblkid1`、`libmount1`、`libsmartcols1`）。入口与文件：`/bin/is-opkg`（17,232B `9e991fbb`）、`luci/controller/store.lua`（`ff058968`，一级菜单 iStore）、`tasks-lib.lua`/`model/tasks.lua`/`view/{store,tasks,xterm}/*`/`i18n`、`/usr/libexec/istore/*`、`/www/luci-static/{istore,resources/tasks,resources/xterm}/*`、`/etc/init.d/{istore,tasks}` + `S45istore`/`S49tasks`、`/etc/config/istore`（`super_arch=aarch64` / `hide_docker=1`）、`istore.pem`、`compat.list`、`/lib/apk/db/installed` 395 包（394,908B `5ce5c5b7`）、`scripts.tar.gz` 38,117B `f71ba85d`。GNU 工具替换 BusyBox 入口：`/bin/tar -> /usr/libexec/tar-gnu`（`69ab393c`）、`/bin/bzip2 -> ../usr/bin/bzip2`、`/bin/stty -> /usr/libexec/stty-coreutils`、`/usr/bin/{xz,lzma,unxz,lzcat,xzcat,unlzma} -> /usr/libexec/xz-lzmautils`（`c28e1ad9`）、`mount/umount/findmnt/mountpoint/script/scriptreplay` 及 lib{acl,attr,blkid,bz2,lzma,mount,smartcols,zstd}（`liblzma.so.5.8.5` `138cf1df`）。空白刷入后开机即有 iStore，无需联网再装；`/etc/.app_store.id` 运行期自动生成。
+- **design 主题 3 件更新**：`www/luci-static/design/css/style.css` 82,077B `3cd6932d60c9d08553558421e61614f9`、`compat-openwrt23.css` 9,413B `cda2d511a2250b08feaebb623c1330bb`、`js/style.js` 4,176B `899968c10513898518499bc48283c880`（面包屑＋侧栏分组、主题绿按钮、iStore 卡片文字居中等）。
+- **版本标识 → `20261220-ff201fe5`**：4 文件（`openwrt_version` 18B `f31bf695`、`openwrt_release` 241B `918221a8`、`usr/lib/os-release` 766B `f14868a1`、`banner` 447B `33c5ee4a`）+ FIT desc + fwtool meta；OTA `config-epoch=3` 不变。内核与 v15/v16 逐字节相同（Linux 6.18.60 `#6 SMP Fri Dec 18 11:30:48 UTC 2026`，`Image-v15.bin` `a271971c…`、`kernel-v15.gz` `661817d3…`、DTB `f8a5a3cd…`）。
+- **rootfs**：43,208,704B md5 `f8b1d4db5f316235f9e71dddd375c027` sha256 `2a767a7a5c5ce38892b3b0785fb04e3fabb3ddb7510a5c8f128420ae18887fbb`；`unsquashfs4 -ll` 3882 → 3991 条（+109：+10 目录、+78 文件、+21 符号链接；替换既有 12 条：design 3、`/bin/tar` 链接、`arch`、`world`、`installed`、`scripts.tar.gz`、4 个版本文件；0 删除）。
+- **itb**：48,923,916B（755）md5 `f3782f32e4cb1a8beb10a8151cf15fb0` sha256 `18376fdeb6c899b2bc45f95d0e260deb4126904d37607741e0e2ad98968d3b58`；FIT crc32 kernel `9658cb55` / dtb `5aa7b94a` / rootfs `38fce32b`（rootfs sha1 `c97f2824…`）。
+- **验证与实测（2026-12-20）**：内嵌 kernel/dtb/rootfs 逐字节一致；`fwtool -i` 元数据一致；现机 fe4 上 `sysupgrade -T` → **Signature check OK**。**已保留设置刷入现机**（17:38 `sysupgrade -v`，17:44 上线运行 `20261220-ff201fe5`）：`/rom` design 3 件/iStore 文件/版本标识与构建一致；`/etc/config/{pon,network}` 保留，三拨 UP（198.51.100.1 / 198.51.100.2 / 198.51.100.3，含 IPv6）、mwan3 6 online、PON operational `epon-10g-10g`；`/etc/airoha-oc.conf` 刷后被重置 1200/performance，已从刷前快照恢复 1400/performance/1200000（`5d2de23f`，PLL 1400MHz）。自检 `check-20261220-ff201fe5-on-router.sh`（95 个判定点）→ **RESULT: PASS=94 FAIL=0**（1 项 INFO 不计失败）。
+- 1215 备份同步增量：iStore 非个人设置 54 文件入基线（363 → 417 条）、54 份副本（492 → 546）、design 3 文件同步、说明书 v13、14 个 tar 成员级增量（未改成员逐字节保留；按确认替换旧 `liblzma.so.5.8.4`/旧 xz 为 5.8.5/新 xz-lzmautils）。
 
 ## 20261220-ff201fe4 更新记录（v16）
 
@@ -58,8 +70,8 @@ Gemtek XG2010G（Airoha AN7581）自用 QWRT 定制固件，基于 naoki66 上�
 ## 刷机
 
 ```sh
-sysupgrade -T /tmp/pwrt2010g-XG2010G-20261220-ff201fe4-airoha-an7581-gemtek_xg2010g-ubi-squashfs-sysupgrade.itb
-sysupgrade -v /tmp/pwrt2010g-XG2010G-20261220-ff201fe4-airoha-an7581-gemtek_xg2010g-ubi-squashfs-sysupgrade.itb
+sysupgrade -T /tmp/pwrt2010g-XG2010G-20261220-ff201fe5-airoha-an7581-gemtek_xg2010g-ubi-squashfs-sysupgrade.itb
+sysupgrade -v /tmp/pwrt2010g-XG2010G-20261220-ff201fe5-airoha-an7581-gemtek_xg2010g-ubi-squashfs-sysupgrade.itb
 ```
 
 - 版本标识格式 `YYYYMMDD-<6~40位小写hex>`，资产名须匹配 `-YYYYMMDD-hex-airoha-an7581-gemtek_xg2010g-ubi-squashfs-sysupgrade.itb`
