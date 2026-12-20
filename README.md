@@ -1,19 +1,21 @@
 # XG2010G QWRT 固件
 
-Gemtek XG2010G（Airoha AN7581）自用 QWRT 定制固件，基于 naoki66 上游 20261203 定制，当前版本 **20261221-ff201fe8**（v20）。
+Gemtek XG2010G（Airoha AN7581）自用 QWRT 定制固件，基于 naoki66 上游 20261203 定制，当前版本 **20261221-ff201fe9**（v21）。
 
 - 下载 / 在线升级：见 [Releases](../../releases)
-- 当前固件：`pwrt2010g-XG2010G-20261221-ff201fe8-airoha-an7581-gemtek_xg2010g-ubi-squashfs-sysupgrade.itb`（v20）
-  - MD5：`2cb72a6570bc67e0eb4602317ebc52fc`
-  - SHA256：`4d5e02e3ef9ba84ba06b2c8ee2e7e01ea19e47529c3b737aff958a9f48061c83`
-  - 大小：49,538,316 字节（内嵌 hsqs 偏移 5,713,920；rootfs 43,823,104 B MD5 `1fd6ea56ca891c6baab77b9b1d2146d0`）
-- 上一版（保留回退）：v19 `20261220-ff201fe7`，49,538,316 字节 MD5 `21854e7e5ba8af7b1b5f80bc1d514d1c`
-- 历史版本：v18 `20261220-ff201fe6`（48,923,916 B `cd1168d7…`）、v17 `20261220-ff201fe5`（48,923,916 B `f3782f32…`）、v16 `20261220-ff201fe4`（47,801,484 B `ebc5a08d…`）
+- 当前固件：`pwrt2010g-XG2010G-20261221-ff201fe9-airoha-an7581-gemtek_xg2010g-ubi-squashfs-sysupgrade.itb`（v21）
+  - MD5：`539d9cb4eae745ccee124b25203219e3`
+  - SHA256：`63041846cc67cfdbc006ac9df75bae55e7847bfbcf9c8ef4170ee92e242b3b08`
+  - 大小：49,538,316 字节（内嵌 hsqs 偏移 5,713,920；rootfs 43,823,104 B MD5 `9972c4b156ef6d51b88c1571bacc50ad`）
+- 上一版（保留回退）：v20 `20261221-ff201fe8`，49,538,316 字节 MD5 `2cb72a6570bc67e0eb4602317ebc52fc`
+- 历史版本：v19 `20261220-ff201fe7`（49,538,316 B `21854e7e…`）、v18 `20261220-ff201fe6`（48,923,916 B `cd1168d7…`）、v17 `20261220-ff201fe5`（48,923,916 B `f3782f32…`）、v16 `20261220-ff201fe4`（47,801,484 B `ebc5a08d…`）
 
 ## 特性
 
 - **PPE 硬件加速**：三项加速默认全开（flow offloading / hw offload），PPE `bind_rate=2` pps；**v15 起 `airoha_ppe_foe_flow_stats_update()` 直接 return，不再把 offload 流改道 PSE 端口 6 / CDM3 / NPU 更新每流统计**（修复测速/突发重启；PPE 硬件转发照常，仅失去可选的每流 NPU 统计；`flow_stats: hardware` 保留）；开机清 `PSE_FC_CFG bit22`（9999-49，`0x00A102EB`）保留作安全约束
 - **每流加速上限（v14 引入，v15 保留）**：最多 **2 层 VLAN + PPPoE** 全 PPE 硬件加速（802.1q / 802.1ad 与 macvlan 叠层，per-flow 3 封装槽）；veth / 0x9100 / 本机发起 / 代理 / 隧道不加速
+- **桥接 L2 TTL 不衰减（v21 997-A）**：桥接/透明转发流（同一 bridge 的 port 之间）经 flowtable/PPE 硬件加速时不再减 TTL / hop_limit（IPv4/IPv6 保持 64；路由流仍正常 64→63）；桥接流仍 BND 5T + `[HW_OFFLOAD]`
+- **默认主题 qwrt（v21）**：自定义 design 主题更名为 qwrt，精简侧栏（去掉分组小字与「控制面板」菜单项）；`pwrt2010g`(naoki66)、`Maofan`、Bootstrap 主题保留
 - **多拨与 VLAN**：三路 PPPoE（pppoe-wan / wan1 / wan2）+ macvlan，支持 1–2 层 802.1q / 802.1ad VLAN 上层
 - **超频**：自启页 `ocboot`，共 9 档（原厂 1200 + 超频 1250–1600 MHz，步进 50 MHz），**默认开启 1200MHz / performance**（`/etc/airoha-oc.conf`：`OC_MHZ=1200`/`GOVERNOR=performance`/`MAX_FREQ=1200000`；无 `/etc/airoha-oc.user-off`，`/etc/rc.d/S99airoha-overclock` 与 `K10airoha-overclock` 自启链接存在，开机由 `airoha-oc-guard.sh daemon` 生效；页面可手动关闭），BL31 直接重编程 PLL，带温度回落
 - **PON 指示灯**：`ponled` 默认模式二 `traffic`（孔A 光信号 / 孔B 跟随流量，`/etc/config/ponled` `mode=traffic`）
@@ -26,6 +28,15 @@ Gemtek XG2010G（Airoha AN7581）自用 QWRT 定制固件，基于 naoki66 上�
   - 四路 LED 灯效（ledfx）
   - 网口 PHY 复位（phyreset）
   - 在线升级（自建 OTA 页，`config-epoch=3`，升级源为本仓库 `pwrt2010g/xg2010g` 的 GitHub Releases）
+
+## 20261221-ff201fe9 更新记录（v21）
+
+- **基线 = v20（20261221-ff201fe8）**，v20 全部内容保留；新增 997-A、986-03 两组内核补丁（`nf_flow_table.ko` + `Image` 重编）与 qwrt 主题微调；rootfs 与 v20 仅 7 文件差异（4 版本文件、`etc/config/luci`、`www/luci-static/design/js/style.js`、`nf_flow_table.ko`），4046 条 / 381 软链一致。
+- **997-A（桥接 TTL 修复）**：`nf_flow_table_ip.c`（IPv4/IPv6）守卫加 `!tuplehash->tuple.bridge_path`；`airoha_ppe.c` 新增 `airoha_ppe_flow_is_bridged()`（meta ingress 与 redirect egress 同 bridge port），桥接流清 `AIROHA_FOE_IB1_BIND_TTL`（bit24）。实测：有线 .100→.249 100 包 ICMP 引用内层 ttl 全 64、PPE `ib1=6000008f`（bit24=0）+ `[HW_OFFLOAD]`；IPv6 hlim 64 `ib1=6a0000e4`；WiFi（经 Archer NAT）.128→lan1→lan4 入 63→出 63（v20 为 62）、`ib1=6000011a`；路由流仍 64→63。
+- **986-03（QDMA0 LAN SRAM WRED）**：`airoha_eth.c`/`airoha_regs.h` 写 WRED 配置与概率并置 `TXQ_CNGST_WRED_EN`（bit28）；实测 `0x1fb550a0=0xF00700FA`、`0x1fb55090/94=0x00C398A4`、`0x1fb54080/84=0x260D0502`，WAN `0x1fb570a0` 保持 `0xE00700FA`。
+- **主题 qwrt（仅 design，其它主题未动）**：`style.js` 去掉侧栏「常用/管理」分组小字、隐藏「控制面板」（Dashboard 别名菜单项）；`/etc/config/luci` `option Design` → `option qwrt '/luci-static/design'`（保留设置刷入若带回 Design 键：`uci -q delete luci.themes.Design; uci -q commit luci`）。
+- **内核/模块**：Linux 6.18.60 `#10 SMP Sun Dec 20 20:12:00 UTC 2026`，Image 14,088,200 B MD5 `d6ee7325f087baea8c2c87eaa7177517`；`nf_flow_table.ko` 58,952 B `932256a6ce815d78b14941f461cbd18a`、`nf_flow_table_inet.ko` 6,744 B `c1ce5ba8419d653889e13f6040c43ab3`、`nft_flow_offload.ko` 8,728 B `a271ba8f65c4f1ad0508ac20d0f38387`；rootfs 43,823,104 B MD5 `9972c4b156ef6d51b88c1571bacc50ad` sha256 `467ccd8e521db7d7b57f185bcaabb609a0abf54df5da4618aa42324fff618be4`；ITB 49,538,316 B MD5 `539d9cb4eae745ccee124b25203219e3` sha256 `63041846cc67cfdbc006ac9df75bae55e7847bfbcf9c8ef4170ee92e242b3b08`。
+- **实测（2026-12-21）**：保留设置 `sysupgrade -v` 两次（04:19 首启、04:38 主题更新后二次），`oc.conf` 恢复 1400；自检 `check-20261221-ff201fe9-on-router.sh` → **PASS=152 FAIL=0**（v20 138 项全保留 + 14 新增）；三拨 UP、mwan3 6 online；三拨并发 BND 三线（有线 sid 65fd/88e5/8f07 = 3/5/20，WiFi 4/5/17，HW_OFFLOAD 28/29，drops 全 0）；2 层 VLAN `ib1=612200cc/ce`、2 层 VLAN+macvlan `612200d0/d2`（有线/WiFi，`[HW_OFFLOAD]`）；4 流并发 CPU 97%/93% idle；`flow_stats: hardware`、`PSE_FC_CFG=0x00A102EB`、`PSE_SHARE_BUF_STA=0x00002F20`、`bind_rate=00020002`、`ppe_bind_rate=2`、RNG `1faa1000.rng`、entropy 256。
 
 ## 20261221-ff201fe8 更新记录（v20）
 
