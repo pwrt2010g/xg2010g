@@ -1,13 +1,14 @@
 # XG2010G QWRT 固件
 
-Gemtek XG2010G（Airoha AN7581）自用 QWRT 定制固件，基于 naoki66 上游 20261203 定制，当前版本 **20261220-ff201fe5**（v17）。
+Gemtek XG2010G（Airoha AN7581）自用 QWRT 定制固件，基于 naoki66 上游 20261203 定制，当前版本 **20261221-ff201fe8**（v20）。
 
 - 下载 / 在线升级：见 [Releases](../../releases)
-- 当前固件：`pwrt2010g-XG2010G-20261220-ff201fe5-airoha-an7581-gemtek_xg2010g-ubi-squashfs-sysupgrade.itb`（v17）
-  - MD5：`f3782f32e4cb1a8beb10a8151cf15fb0`
-  - SHA256：`18376fdeb6c899b2bc45f95d0e260deb4126904d37607741e0e2ad98968d3b58`
-  - 大小：48,923,916 字节（内嵌 hsqs 偏移 5,713,920；rootfs 43,208,704 B MD5 `f8b1d4db5f316235f9e71dddd375c027`）
-- 上一版（保留回退）：v16 `20261220-ff201fe4`，47,801,484 字节 MD5 `ebc5a08d73b7e9418aa5c7946d666f10`
+- 当前固件：`pwrt2010g-XG2010G-20261221-ff201fe8-airoha-an7581-gemtek_xg2010g-ubi-squashfs-sysupgrade.itb`（v20）
+  - MD5：`2cb72a6570bc67e0eb4602317ebc52fc`
+  - SHA256：`4d5e02e3ef9ba84ba06b2c8ee2e7e01ea19e47529c3b737aff958a9f48061c83`
+  - 大小：49,538,316 字节（内嵌 hsqs 偏移 5,713,920；rootfs 43,823,104 B MD5 `1fd6ea56ca891c6baab77b9b1d2146d0`）
+- 上一版（保留回退）：v19 `20261220-ff201fe7`，49,538,316 字节 MD5 `21854e7e5ba8af7b1b5f80bc1d514d1c`
+- 历史版本：v18 `20261220-ff201fe6`（48,923,916 B `cd1168d7…`）、v17 `20261220-ff201fe5`（48,923,916 B `f3782f32…`）、v16 `20261220-ff201fe4`（47,801,484 B `ebc5a08d…`）
 
 ## 特性
 
@@ -25,6 +26,26 @@ Gemtek XG2010G（Airoha AN7581）自用 QWRT 定制固件，基于 naoki66 上�
   - 四路 LED 灯效（ledfx）
   - 网口 PHY 复位（phyreset）
   - 在线升级（自建 OTA 页，`config-epoch=3`，升级源为本仓库 `pwrt2010g/xg2010g` 的 GitHub Releases）
+
+## 20261221-ff201fe8 更新记录（v20）
+
+- **基线 = v19（20261220-ff201fe7）**，纯内核增量 + 2 个 netfilter 模块重编，用户态/主题/97 个升级包/配置零删减（rootfs 4046 条仅 6 个文件变化）。
+- **7 组内核补丁**：997（bridge flowtable 不减 TTL/hop_limit，`nf_flow_table_ip.c`）、9999-33（NAT 流 route iif 改 `LOOPBACK_IFINDEX`，`nf_flow_table_path.c`）、984（散列 RX 多 frag 复用首 frag `skb->dev`）、920-hwrng（TRNG 初始化改 DRBG；现机 `rng_current=1faa1000.rng`，v18/v19 偶发 AP test fail 不再出现）、985-MTU（出口 MTU 写全 `num_ppe` 个 PPE）、980 合并（WAN_MTU1 同步、IPv6 subflow 保留 PPPOE_ID、非 BRIDGE 不建 L2 流、IPv6 route≥3T 不读 stats）、9999-23 裁剪（`br_device.c` 拒 `BR_FDB_LOCAL` + subflow 拒 `egress==skb->dev`，不取 VLAN early-return 以保留 2 层 VLAN 加速）。
+- **内核/模块**：Linux 6.18.60 `#9 SMP Sun Dec 20 17:53:00 UTC 2026`，Image 14,088,200 B MD5 `71bb26b8ab3d5e39dbf4289af890f65a`；`nf_flow_table.ko` 58,888 B `253d11645fb98fc47e0c98638cd7ec53`、`nf_flow_table_inet.ko` 6,744 B `c1ce5ba8419d653889e13f6040c43ab3`（`nft_flow_offload.ko` 仍 `a271ba8f…`）；rootfs 43,823,104 B MD5 `1fd6ea56ca891c6baab77b9b1d2146d0` sha256 `ad1d9575…`；ITB 49,538,316 B MD5 `2cb72a6570bc67e0eb4602317ebc52fc` sha256 `4d5e02e3ef9ba84ba06b2c8ee2e7e01ea19e47529c3b737aff958a9f48061c83`。
+- **实测（2026-12-21）**：保留设置 `sysupgrade -v` 上线 fe8 / 内核 #9，`oc.conf` 恢复 1400；自检 `check-20261221-ff201fe8-on-router.sh` → **PASS=138 FAIL=0**；三拨 UP、mwan3 6 online；PPE 实测三拨 IPv4 5T BND 三线（sid c667/7037/4b21 覆盖三 IP）、2 层 VLAN `ib1=612206cf`、2 层 VLAN+macvlan `ib1=612206d1`（均 `[HW_OFFLOAD]`）、drops 全 0、`flow_stats: hardware`、`PSE_FC_CFG=0x00A102EB`、`bind_rate=00020002`；真实 4 流转发 CPU 97% idle。未复测：IPv6 5T 真机（Mac en7 IPv6=LinkLocal 无全局地址）、997 bridge TTL 二层抓包（无第二台有线 LAN 主机），均为源级/编译级核对。
+
+## 20261220-ff201fe7 更新记录（v19）
+
+- **基线 = v18（20261220-ff201fe6）**，内核 8 补丁（982-01 LAN QDMA 动态拥塞 / 982-02 WAN QDMA / 983 RXCSUM 开关 / 977 mt7530 MD5 PHY reset / 992 TX NAPI 完成重试 / 993 L2B 重排序修复 / 9999-28 debugfs seq_file / 979 补缺）+ 97 个 apk 升级（395→399，kernel/kmod/mwan3 钉住；两 Airoha 固件包二进制不变）+ maofan 主题 v1.3.1（默认主题仍 design；maofan 改为独立菜单「Maofan 概览」，默认落地页恢复 `admin/status/overview`）。
+- **内核/模块**：Linux 6.18.60 `#8 SMP Sun Dec 20 15:49:07 UTC 2026`，Image 14,088,200 B MD5 `5ff9b8a2e3989cb8ba8d33b8c05890d1`；`nf_flow_table.ko` `43a1ec6d…`、`nf_flow_table_inet.ko` `f5c24e15…`、`nft_flow_offload.ko` `a271ba8f…`；rootfs 43,823,104 B MD5 `2ee1177b060c9ded1cce5d113fb458f9`；ITB 49,538,316 B MD5 `21854e7e5ba8af7b1b5f80bc1d514d1c` sha256 `6419f3cd4ec203e0e2d7169cd1c9f5c25ea1dabee3a4561403ead65f51dab699`。
+- **修复**：busybox 1.38.0-r7 缺 devmem → `/sbin/devmem` 用 r5 副本；tar/ip alternatives 恢复 GNU tar / ip-full；maofan 菜单不再占用 `admin/dashboard`，绿主题 design 与 v18 逐字节一致。
+- **实测**：保留设置刷入，自检 `check-20261220-ff201fe7-on-router.sh` → **PASS=138 FAIL=0**；三拨/mwan3 6 online；PPE 三拨 IPv4 BND 三线、2 层 VLAN `612200fe`、VLAN+macvlan `61220105`、drops 0。
+
+## 20261220-ff201fe6 更新记录（v18）
+
+- **基线 = v17（20261220-ff201fe5）**，内核 5 补丁：971（flowtable 只记本方向 DSCP）、9999-27（非 ESTABLISHED 拒 offload）、330（GDM netdev `device_set_node`）、986-02（重绑流提交前重置 `BIND_STATE=BIND`）、9999-31（remove_flow 陈旧 L4 槽 guard）；`nft_flow_offload.ko` 重编 8,728 B `a271ba8f65c4f1ad0508ac20d0f38387`。
+- **内核/rootfs/ITB**：Linux 6.18.60 `#7 SMP Sun Dec 20 13:47:28 UTC 2026`，Image 14,088,200 B MD5 `d1818e9e1cad6b136829b579025e59e8`；rootfs 43,208,704 B MD5 `b65d2cd9901fca28a85129d19dc9350b`；ITB 48,923,916 B MD5 `cd1168d7a3cdd1ef1109b57ed57ae822` sha256 `f736df5199fabed0811ffc55b9e8be4e67f04d5736dffda0bd02beb93aef6c11`。
+- **实测**：保留设置刷入，自检 `check-20261220-ff201fe6-on-router.sh` → **PASS=94 FAIL=0**；三拨/mwan3 6 online；PPE IPv4/IPv6 5T bound 增长、drops 0。
 
 ## 20261220-ff201fe5 更新记录（v17）
 
@@ -70,8 +91,8 @@ Gemtek XG2010G（Airoha AN7581）自用 QWRT 定制固件，基于 naoki66 上�
 ## 刷机
 
 ```sh
-sysupgrade -T /tmp/pwrt2010g-XG2010G-20261220-ff201fe5-airoha-an7581-gemtek_xg2010g-ubi-squashfs-sysupgrade.itb
-sysupgrade -v /tmp/pwrt2010g-XG2010G-20261220-ff201fe5-airoha-an7581-gemtek_xg2010g-ubi-squashfs-sysupgrade.itb
+sysupgrade -T /tmp/pwrt2010g-XG2010G-20261221-ff201fe8-airoha-an7581-gemtek_xg2010g-ubi-squashfs-sysupgrade.itb
+sysupgrade -v /tmp/pwrt2010g-XG2010G-20261221-ff201fe8-airoha-an7581-gemtek_xg2010g-ubi-squashfs-sysupgrade.itb
 ```
 
 - 版本标识格式 `YYYYMMDD-<6~40位小写hex>`，资产名须匹配 `-YYYYMMDD-hex-airoha-an7581-gemtek_xg2010g-ubi-squashfs-sysupgrade.itb`
