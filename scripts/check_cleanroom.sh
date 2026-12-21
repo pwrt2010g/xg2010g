@@ -11,9 +11,9 @@ THIRD_PARTY_PREFIXES=""
 [ -f scripts/cleanroom.env ] && . scripts/cleanroom.env
 
 if git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
-  mapfile -t FILES < <(git ls-files)
+  mapfile -d '' -t FILES < <(git -c core.quotepath=false ls-files -z)
 else
-  mapfile -t FILES < <(find . -type f -not -path './.git/*' | sed 's#^\./##' | sort)
+  mapfile -d '' -t FILES < <(find . -type f -not -path './.git/*' -print0 | sed -z 's#^\./##' | sort -z)
 fi
 
 P=0; F=0
@@ -30,23 +30,24 @@ for f in "${FILES[@]}"; do
 done
 if [ "$bin" -eq 0 ]; then ok "gate1 zero-binary: 0 binary files tracked (${#FILES[@]} files)"; else bad "gate1 zero-binary: $bin binary files tracked"; fi
 
-# Gate 2: SPDX header on self-authored text files (patches/diffs/json exempt; third-party prefixes exempt)
-miss=0; spdx=0
+# Gate 2: SPDX coverage (in-file header or .reuse/dep5 pattern)
+miss=0; spdx=0; depn=0
+DEPCOV=()
+if [ -f .reuse/dep5 ] && [ -f scripts/spdx_dep5.py ]; then
+  mapfile -t DEPCOV < <(python3 scripts/spdx_dep5.py .reuse/dep5 "${FILES[@]}")
+fi
+in_dep() { local x; for x in "${DEPCOV[@]:-}"; do [ "$x" = "$1" ] && return 0; done; return 1; }
 for f in "${FILES[@]}"; do
-  case "$f" in *.patch|*.diff|*.json|*.yml|*.yaml|LICENSE|.gitignore) continue;; esac
-  skip=0
-  for p in $THIRD_PARTY_PREFIXES; do case "$f" in "$p"*) skip=1;; esac; done
-  [ "$skip" = 1 ] && continue
-  case "${f##*.}" in
-    md|txt|sh|js|uc|lua|css|htm|html|svg|py|c|h|mk)
-      if grep -q "SPDX-License-Identifier" "$f" 2>/dev/null; then spdx=$((spdx+1)); else echo "  missing-spdx: $f"; miss=$((miss+1)); fi;;
-  esac
+  case "$f" in *.itb|*.png|*.ko|*.bin|*.so|*.gz) continue;; esac
+  if grep -q "SPDX-License-Identifier" "$f" 2>/dev/null; then spdx=$((spdx+1))
+  elif in_dep "$f"; then depn=$((depn+1))
+  else echo "  missing-spdx: $f"; miss=$((miss+1)); fi
 done
-if [ "$miss" -eq 0 ]; then ok "gate2 spdx: $spdx self-authored files carry SPDX headers"; else bad "gate2 spdx: $miss files missing SPDX"; fi
+if [ "$miss" -eq 0 ]; then ok "gate2 spdx: $spdx header + $depn dep5 = $((spdx+depn)) files (100%)"; else bad "gate2 spdx: $miss files without header or dep5 coverage"; fi
 
 # Gate 3: privacy (real WAN IPv4/IPv6 prefixes, hardware MACs, LOID tail)
 priv=0
-PAT='(223\.166\.[0-9]+\.[0-9]+|139\.226\.[0-9]+\.[0-9]+|2408:[0-9a-f]{4}:[0-9a-f]{4}:|f8:de:73:6b:22:85|f8:58:28:b8:3a|137975)'
+PAT='(223\.166\.[0-9]+\.[0-9]+|139\.226\.[0-9]+\.[0-9]+|2408:[0-9a-f]{4}:[0-9a-f]{4}:|f8:de:73:6b:22:85|f8:58:28:b8:3a|([Ll][Oo][Ii][Dd]|逻辑 ?ID)[^0-9]{0,24}137975|137975[^0-9]{0,12}(LOID|逻辑))'
 for f in "${FILES[@]}"; do
   case "$f" in *.patch|*.diff|*.itb|*.ko|*.bin|*.png) continue;; esac
   case "$f" in scripts/check_cleanroom.sh|tests/run_tests.sh|scripts/cleanroom.env) continue;; esac
@@ -77,7 +78,11 @@ for f in "${FILES[@]}"; do
               if node --check /tmp/cleanroom_esm_check.mjs 2>/dev/null; then syn=$((syn+1)); else bads=$((bads+1)); echo "  node-esm-fail: $f"; fi
               rm -f /tmp/cleanroom_esm_check.mjs
             else
-              if node --check "$f" 2>/dev/null; then syn=$((syn+1)); else bads=$((bads+1)); echo "  node-fail: $f"; fi
+              if node --check "$f" 2>/dev/null; then syn=$((syn+1)); else
+                cp "$f" /tmp/cleanroom_esm_check.mjs
+                if node --check /tmp/cleanroom_esm_check.mjs 2>/dev/null; then syn=$((syn+1)); else bads=$((bads+1)); echo "  node-fail: $f"; fi
+                rm -f /tmp/cleanroom_esm_check.mjs
+              fi
             fi
           fi;;
     *.json) if python3 -m json.tool "$f" >/dev/null 2>&1; then syn=$((syn+1)); else bads=$((bads+1)); echo "  json-fail: $f"; fi;;

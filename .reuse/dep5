@@ -1,0 +1,19 @@
+Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
+Upstream-Name: xg2010g
+Source: https://github.com/pwrt2010g/xg2010g
+
+Files: README.md THIRD-PARTY.md
+Copyright: 2026 pwrt2010g
+License: CC-BY-SA-4.0
+
+Files: LICENSE
+Copyright: 2026 pwrt2010g
+License: CC-BY-SA-4.0
+
+Files: scripts/* tests/* .github/workflows/*
+Copyright: 2026 pwrt2010g
+License: GPL-2.0-or-later
+
+Files: .reuse/dep5 scripts/spdx_dep5.py
+Copyright: 2026 pwrt2010g
+License: GPL-2.0-or-later

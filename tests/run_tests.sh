@@ -39,6 +39,15 @@ chk "contract has >= 12 _Static_assert" '[ $(grep -c "_Static_assert" tests/cont
 chk "workflow present" '[ -s .github/workflows/gate.yml ]'
 chk "workflow runs cleanroom" 'grep -q "check_cleanroom.sh" .github/workflows/gate.yml'
 chk "workflow runs tests" 'grep -q "run_tests.sh" .github/workflows/gate.yml'
+chk ".reuse/dep5 present" '[ -s .reuse/dep5 ]'
+chk "spdx_dep5.py present" '[ -x scripts/spdx_dep5.py ]'
+chk "unit test present" '[ -s tests/unit/test_ppe_ib1.c ]'
+if [ -f tests/unit/test_ppe_ib1.c ]; then
+  if gcc -std=c11 -O2 -Wall -Wextra -Werror tests/unit/test_ppe_ib1.c -o /tmp/unit_ppe 2>/dev/null && out=$(/tmp/unit_ppe); then
+    p=$(echo "$out" | sed -n 's/.*PASS=\([0-9]*\).*/\1/p'); P=$((P+p)); echo "ok  unit test (tests/unit/test_ppe_ib1.c): $p assertions"
+  else fail "unit test"; fi
+fi
+
 chk "no real WAN IPv4 in README" '! grep -qE "223\.166\.[0-9]+\.[0-9]+|139\.226\.[0-9]+\.[0-9]+" README.md'
 chk "no hardware MAC in README" '! grep -qE "f8:de:73:6b:22:85|f8:58:28:b8:3a" README.md'
 chk "no real 2408 IPv6 in README" '! grep -qE "2408:[0-9a-f]{4}:[0-9a-f]{4}:" README.md'
