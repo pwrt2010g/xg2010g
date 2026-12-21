@@ -34,7 +34,7 @@ Gemtek XG2010G（Airoha AN7581）自用 QWRT 定制固件，基于 naoki66 上�
 
 ## 20261221-ff201ff1 更新记录（v22）
 
-- **基线 = v21（20261221-ff201fe9）**，v21 全部内容保留；首版只做 2 处 rpcd ubus 连接泄漏热修 + 5 个版本文件改版本串（内核 / 模块 / 配置 / 补丁 / 主题零改动，与 v21 仅 6 个文件内容差异）；随后同版本串重打，把主题菜单微调 4 个前端文件并入 rootfs（最终 rootfs 与 v21 差异 9 个文件，内核 / 模块逐字节相同；4046 条 / 381 软链与 v21 一致）。
+- **基线 = v21（20261221-ff201fe9）**，v21 全部内容保留；首版只做 2 处 rpcd ubus 连接泄漏热修 + 5 个版本文件改版本串（内核 / 模块 / 配置 / 补丁 / 主题零改动，与 v21 仅 6 个文件内容差异）；随后同版本串重打，把主题菜单微调 4 个前端文件并入 rootfs（最终 rootfs 与 v21 差异 10 个文件 = 首版 6 + 主题 4，内核 / 模块逐字节相同；4046 条 / 381 软链与 v21 一致）。
 - **热修 ① `/usr/share/rpcd/ucode/luci.vantage`**（34,043 B `828bb0cb…` → 34,345 B `2c2a080d…`）：`wireless.call` 每次调用 `connect()` 新建 ubus 连接且从不释放；naoki66 仪表盘前端约 1 次/分钟轮询，14.7 小时漏 993 条把 ubusd 的 1024 fd 打满 → 所有 LuCI 页 `Reference error`、`ubus list` 失败、`/etc/init.d/rpcd stop` 失效（只能 kill 让 procd 拉起）。改为模块级缓存连接（`let vantage_ubus = null;` 首次 `connect()` 后复用）。
 - **热修 ② `/usr/share/rpcd/ucode/luci`**（18,307 B `cfae52e1…` → 18,330 B `8ac8e342…`）：`getBuiltinEthernetPorts` 只 `connect()` 没有 `disconnect()`（状态总览端口组件轮询每次 +1 fd），在 `return { result: ports };` 前补 `ubus.disconnect()`。
 - **主题菜单微调（重打版进 rootfs）**：仅 `pwrt2010g` / `maofan` 前端菜单——`www/luci-static/resources/menu-naoki66.js` 18,572 B `3e4bce7f…`（隐藏「控制面板」，保留 overview）、`www/luci-static/naoki66/carbon.js` 228,298 B `fcf6754b…`（去「常用/系统/全部设置」分节小字）、`www/luci-static/resources/menu-maofan.js` 3,031 B `9c3639c9…`（隐藏「控制面板」，保留「Maofan 概览」）、`www/luci-static/naoki66/js-version` 16 B `20261221menufix` `c1222dd4…`（缓存刷新）；`qwrt`(design) 未动（`style.js` 仍 `2753590e…`），全局 `menu.d` / `rpcd` / uci 配置不动。
