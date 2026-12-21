@@ -1,3 +1,4 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 # Exclude C test/contract sources from GitHub language statistics (primary language shown as Shell/JS)
 *.c linguist-documentation
+*.h linguist-documentation
