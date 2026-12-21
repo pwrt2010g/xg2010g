@@ -6,10 +6,10 @@ Gemtek XG2010G（Airoha AN7581）自用 QWRT 定制固件，基于 naoki66 上�
 - 配套仓库：[xg2010g-extras](https://github.com/pwrt2010g/xg2010g-extras)（PPE 补丁全套、自建页面源码、主题、说明书、关键运行件、历史固件、扩展包）
 
 - 下载 / 在线升级：见 [Releases](../../releases)
-- 当前固件：`pwrt2010g-XG2010G-20261221-ff201ff1-airoha-an7581-gemtek_xg2010g-ubi-squashfs-sysupgrade.itb`（v22）
-  - MD5：`aff635f41cd42dd36beb1d4e35dde37a`
-  - SHA256：`4c8f9dbade647632c8840dfe3a9d318b2c9fe54f9d8a0208f17cd6607fd37572`
-  - 大小：49,538,316 字节（内嵌 hsqs 偏移 5,713,920；rootfs 43,823,104 B MD5 `2ac28f7a5a00e3ae125d8c73121b3f9f`）
+- 当前固件：`pwrt2010g-XG2010G-20261221-ff201ff1-airoha-an7581-gemtek_xg2010g-ubi-squashfs-sysupgrade.itb`（v22，重打版：主题菜单微调 4 文件已进 rootfs）
+  - MD5：`33b7a39b03a151d5a00c034d3a1e8d4d`
+  - SHA256：`523d8126f7bf60c59ae1004244ad4751d415e12f79f322f88f3ec8e06d3b57e0`
+  - 大小：49,538,316 字节（内嵌 hsqs 偏移 5,713,920；rootfs 43,823,104 B MD5 `ddd7d491ed08c90781ec671931736a41`）
 - 上一版（保留回退）：v21 `20261221-ff201fe9`，49,538,316 字节 MD5 `539d9cb4eae745ccee124b25203219e3`
 - 历史版本：v20 `20261221-ff201fe8`（49,538,316 B `2cb72a65…`）、v19 `20261220-ff201fe7`（49,538,316 B `21854e7e…`）、v18 `20261220-ff201fe6`（48,923,916 B `cd1168d7…`）、v17 `20261220-ff201fe5`（48,923,916 B `f3782f32…`）、v16 `20261220-ff201fe4`（47,801,484 B `ebc5a08d…`）；更早：v15 `20261218-ff201fe3`、v14 `20261218-ff201fe2`、首版 `20261218-ff201fe1`（v13 系首发，均见 Releases）
 
@@ -18,7 +18,7 @@ Gemtek XG2010G（Airoha AN7581）自用 QWRT 定制固件，基于 naoki66 上�
 - **PPE 硬件加速**：三项加速默认全开（flow offloading / hw offload），PPE `bind_rate=2` pps；**v15 起 `airoha_ppe_foe_flow_stats_update()` 直接 return，不再把 offload 流改道 PSE 端口 6 / CDM3 / NPU 更新每流统计**（修复测速/突发重启；PPE 硬件转发照常，仅失去可选的每流 NPU 统计；`flow_stats: hardware` 保留）；开机清 `PSE_FC_CFG bit22`（9999-49，`0x00A102EB`）保留作安全约束
 - **每流加速上限（v14 引入，v15 保留）**：最多 **2 层 VLAN + PPPoE** 全 PPE 硬件加速（802.1q / 802.1ad 与 macvlan 叠层，per-flow 3 封装槽）；veth / 0x9100 / 本机发起 / 代理 / 隧道不加速
 - **桥接 L2 TTL 不衰减（v21 997-A）**：桥接/透明转发流（同一 bridge 的 port 之间）经 flowtable/PPE 硬件加速时不再减 TTL / hop_limit（IPv4/IPv6 保持 64；路由流仍正常 64→63）；桥接流仍 BND 5T + `[HW_OFFLOAD]`
-- **默认主题 qwrt（v21）**：自定义 design 主题更名为 qwrt，精简侧栏（去掉分组小字与「控制面板」菜单项）；`pwrt2010g`(naoki66)、`Maofan`、Bootstrap 主题保留
+- **默认主题 qwrt（v21）**：自定义 design 主题更名为 qwrt，精简侧栏（去掉分组小字与「控制面板」菜单项）；`pwrt2010g`(naoki66)、`Maofan`、Bootstrap 主题保留（v22 重打：`pwrt2010g` 同样隐藏「控制面板」并去分节小字，`Maofan` 隐藏「控制面板」保留「Maofan 概览」，qwrt 未动）
 - **多拨与 VLAN**：三路 PPPoE（pppoe-wan / wan1 / wan2）+ macvlan，支持 1–2 层 802.1q / 802.1ad VLAN 上层
 - **超频**：自启页 `ocboot`，共 9 档（原厂 1200 + 超频 1250–1600 MHz，步进 50 MHz），**默认开启 1200MHz / performance**（`/etc/airoha-oc.conf`：`OC_MHZ=1200`/`GOVERNOR=performance`/`MAX_FREQ=1200000`；无 `/etc/airoha-oc.user-off`，`/etc/rc.d/S99airoha-overclock` 与 `K10airoha-overclock` 自启链接存在，开机由 `airoha-oc-guard.sh daemon` 生效；页面可手动关闭），BL31 直接重编程 PLL，带温度回落
 - **PON 指示灯**：`ponled` 默认模式二 `traffic`（孔A 光信号 / 孔B 跟随流量，`/etc/config/ponled` `mode=traffic`）
@@ -34,13 +34,15 @@ Gemtek XG2010G（Airoha AN7581）自用 QWRT 定制固件，基于 naoki66 上�
 
 ## 20261221-ff201ff1 更新记录（v22）
 
-- **基线 = v21（20261221-ff201fe9）**，v21 全部内容保留；只做 2 处 rpcd ubus 连接泄漏热修 + 5 个版本文件改版本串，内核 / 模块 / 主题 / 配置 / 补丁零改动（rootfs 4046 条、381 软链与 v21 逐项一致，仅 6 个文件内容变化）。
+- **基线 = v21（20261221-ff201fe9）**，v21 全部内容保留；首版只做 2 处 rpcd ubus 连接泄漏热修 + 5 个版本文件改版本串（内核 / 模块 / 配置 / 补丁 / 主题零改动，与 v21 仅 6 个文件内容差异）；随后同版本串重打，把主题菜单微调 4 个前端文件并入 rootfs（最终 rootfs 与 v21 差异 9 个文件，内核 / 模块逐字节相同；4046 条 / 381 软链与 v21 一致）。
 - **热修 ① `/usr/share/rpcd/ucode/luci.vantage`**（34,043 B `828bb0cb…` → 34,345 B `2c2a080d…`）：`wireless.call` 每次调用 `connect()` 新建 ubus 连接且从不释放；naoki66 仪表盘前端约 1 次/分钟轮询，14.7 小时漏 993 条把 ubusd 的 1024 fd 打满 → 所有 LuCI 页 `Reference error`、`ubus list` 失败、`/etc/init.d/rpcd stop` 失效（只能 kill 让 procd 拉起）。改为模块级缓存连接（`let vantage_ubus = null;` 首次 `connect()` 后复用）。
 - **热修 ② `/usr/share/rpcd/ucode/luci`**（18,307 B `cfae52e1…` → 18,330 B `8ac8e342…`）：`getBuiltinEthernetPorts` 只 `connect()` 没有 `disconnect()`（状态总览端口组件轮询每次 +1 fd），在 `return { result: ports };` 前补 `ubus.disconnect()`。
+- **主题菜单微调（重打版进 rootfs）**：仅 `pwrt2010g` / `maofan` 前端菜单——`www/luci-static/resources/menu-naoki66.js` 18,572 B `3e4bce7f…`（隐藏「控制面板」，保留 overview）、`www/luci-static/naoki66/carbon.js` 228,298 B `fcf6754b…`（去「常用/系统/全部设置」分节小字）、`www/luci-static/resources/menu-maofan.js` 3,031 B `9c3639c9…`（隐藏「控制面板」，保留「Maofan 概览」）、`www/luci-static/naoki66/js-version` 16 B `20261221menufix` `c1222dd4…`（缓存刷新）；`qwrt`(design) 未动（`style.js` 仍 `2753590e…`），全局 `menu.d` / `rpcd` / uci 配置不动。
 - **版本串 → `20261221-ff201ff1`**（5 文件）：`etc/openwrt_version` 18 B `f33625a0…`、`etc/openwrt_release` 241 B `386294ba…`、`etc/os-release` / `usr/lib/os-release` 766 B `21db052a…`、`etc/banner` 447 B `8ed49c00…`；FIT desc + fwtool meta 同步。
-- **内核/模块（与 v21 同一份，未重编）**：Linux 6.18.60 `#10 SMP Sun Dec 20 20:12:00 UTC 2026`，Image 14,088,200 B MD5 `d6ee7325f087baea8c2c87eaa7177517`；`nf_flow_table.ko` 58,952 B `932256a6…`、`nf_flow_table_inet.ko` `c1ce5ba8…`、`nft_flow_offload.ko` `a271ba8f…`；rootfs 43,823,104 B MD5 `2ac28f7a5a00e3ae125d8c73121b3f9f` sha256 `96282176bc6e00f6957d96ad9c12d9c14d829b409f201880c5c6852860e40d2c`；ITB 49,538,316 B MD5 `aff635f41cd42dd36beb1d4e35dde37a` sha256 `4c8f9dbade647632c8840dfe3a9d318b2c9fe54f9d8a0208f17cd6607fd37572`。
-- **实测（2026-12-21）**：保留设置 `sysupgrade -v` 上线，刷后 `oc.conf` 恢复 1400、`/etc/config/luci` 带回的 `Design` 旧键已 `uci -q delete luci.themes.Design`；自检 `check-20261221-ff201ff1-on-router.sh` → **PASS=159 FAIL=0**（v21 原 152 项全保留 + 7 项热修/泄漏回归）；rpcd fd 回归 23 → 20× `luci.vantage.wireless` + 10× `luci.getBuiltinEthernetPorts` 后 25（首调 +2 后恒定，不随调用次数增长），ubusd 34；三拨 UP、mwan3 6 online、PON operational；登录页正常无 `Reference error`；dmesg 无 oops/panic/BUG。
+- **内核/模块（与 v21 同一份，未重编）**：Linux 6.18.60 `#10 SMP Sun Dec 20 20:12:00 UTC 2026`，Image 14,088,200 B MD5 `d6ee7325f087baea8c2c87eaa7177517`；`nf_flow_table.ko` 58,952 B `932256a6…`、`nf_flow_table_inet.ko` `c1ce5ba8…`、`nft_flow_offload.ko` `a271ba8f…`；rootfs 43,823,104 B MD5 `ddd7d491ed08c90781ec671931736a41` sha256 `212301def9bb096e700bb3058c62b588defe732a12d002c46198d247ed6d55aa`（重打版：对比首版仅上述 4 个主题文件大小/内容差异）；ITB 49,538,316 B MD5 `33b7a39b03a151d5a00c034d3a1e8d4d` sha256 `523d8126f7bf60c59ae1004244ad4751d415e12f79f322f88f3ec8e06d3b57e0`。
+- **实测（2026-12-21 首版 20:33–20:48）**：保留设置 `sysupgrade -v` 上线，刷后 `oc.conf` 恢复 1400、`/etc/config/luci` 带回的 `Design` 旧键已 `uci -q delete luci.themes.Design`；自检 `check-20261221-ff201ff1-on-router.sh` → **PASS=159 FAIL=0**（v21 原 152 项全保留 + 7 项热修/泄漏回归）；rpcd fd 回归 23 → 20× `luci.vantage.wireless` + 10× `luci.getBuiltinEthernetPorts` 后 25（首调 +2 后恒定，不随调用次数增长），ubusd 34；三拨 UP、mwan3 6 online、PON operational；登录页正常无 `Reference error`；dmesg 无 oops/panic/BUG。
 - **PPE 天花板复测（有线 + WiFi 双路径）**：三拨真实 IPv4 并发（aliyun×2 huaweicloud×2 tencent×1，限速 3m）5 路全 200、ustc 403 不计 —— 有线新建 5 流 BND sid `1ec0`=3 / `fd43`=1 / `a8b4`=1（该刻有线 WAN BND 11 条 4/3/4，HW_OFFLOAD 27，IPv4 5T bound 42），WiFi 源 .128 的 WAN BND 13 条 7/3/3（HW_OFFLOAD 22，bound 36），drops 12 类全 0；真实 IPv6（tuna 40.9MB）有线 WAN `ib1=2b510398` smac=2 / LAN `2b000398` smac=8（bound 11），WiFi `2b5103b0` / `2b0003b0`（bound 11），无 `smac=0xf`；2 层 VLAN 路由模拟 有线 `ib1=61220370` / WiFi `61220378`（`vlan=816,100`），2 层 VLAN+macvlan 有线 `61220381` / WiFi `61220383`（macvlan 源 MAC → 静态邻居 MAC），均 `[HW_OFFLOAD]`、drops 0；4 流并发（huaweicloud 4×40.94MB）有线 CPU 0% usr / 4% sys / 95% idle（HW 31，bound 48），WiFi 0% / 2% / 97% idle（HW 27，bound 44）；997-A 仍为 v21 同内核/模块（桥接 TTL 64→64 结论不变，本轮路由 VLAN `ib1` 仍 `0x6122xxxx` bit24=1）；测后临时 nft/设备/路由/邻居/conntrack 全清，配置 md5 与测前一致，复跑自检 **PASS=159 FAIL=0**。
+- **重打版刷入与复测（23:03–23:15）**：保留设置 `sysupgrade -v` 刷入重打版，4 个主题文件 live+rom 均为新 md5、两处 rpcd 热修保留、配置 md5 不变，自检 **PASS=159 FAIL=0**；PPE 天花板（有线 + WiFi）：三拨 IPv4 并发 5 路全 200、三线 BND 覆盖（有线 HW_OFFLOAD 37 / IPv4 5T 145 bound 59，WiFi HW 37 / 173 bound 70），drops 0；真实 IPv6（tuna 40.9MB）有线 200 / 2,100,961 B/s / 19.48s（WAN `ib1=2b51016d`、LAN `2b00016d`，HW 62，IPv6 5T 41 bound 32）；2 层 VLAN 路由模拟 有线 `ib1=61220180` / WiFi `6122018e`，2 层 VLAN+macvlan 有线 `61220182` / WiFi `61220190`（`[HW_OFFLOAD]`，drops 0）；4 流并发有线 CPU 100% idle（HW 43，bound 71）/ WiFi 97% idle（HW 54，bound 64）；`PSE_FC_CFG=0x00A102EB`、`PSE_SHARE_BUF_STA=0x2F20`、WRED 寄存器符合；WiFi 侧 IPv6 因环境（无全局 IPv6 源）本轮未测。
 - **OTA**：资产名含 `-20261221-ff201ff1-airoha-an7581-gemtek_xg2010g-ubi-`，Release 正文仅一处 `OTA: config-epoch=3`，附件含 `sha256sums-2010.config` → v21 设备 OTA 可检测到 v22；v22 设备 == latest 不循环提示。默认完全跟随 v21（主题 qwrt、超频默认 1200/performance）。
 
 ## 20261221-ff201fe9 更新记录（v21）
