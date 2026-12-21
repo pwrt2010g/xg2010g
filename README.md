@@ -1,14 +1,16 @@
 # XG2010G QWRT 固件
 
-Gemtek XG2010G（Airoha AN7581）自用 QWRT 定制固件，基于 naoki66 上游 20261203 定制，当前版本 **20261221-ff201fe9**（v21）。
+Gemtek XG2010G（Airoha AN7581）自用 QWRT 定制固件，基于 naoki66 上游 20261203 定制，当前版本 **20261221-ff201ff1**（v22）。
+
+- 配套仓库：[xg2010g-extras](https://github.com/pwrt2010g/xg2010g-extras)（PPE 补丁全套、自建页面源码、主题、说明书、关键运行件、历史固件、扩展包）
 
 - 下载 / 在线升级：见 [Releases](../../releases)
-- 当前固件：`pwrt2010g-XG2010G-20261221-ff201fe9-airoha-an7581-gemtek_xg2010g-ubi-squashfs-sysupgrade.itb`（v21）
-  - MD5：`539d9cb4eae745ccee124b25203219e3`
-  - SHA256：`63041846cc67cfdbc006ac9df75bae55e7847bfbcf9c8ef4170ee92e242b3b08`
-  - 大小：49,538,316 字节（内嵌 hsqs 偏移 5,713,920；rootfs 43,823,104 B MD5 `9972c4b156ef6d51b88c1571bacc50ad`）
-- 上一版（保留回退）：v20 `20261221-ff201fe8`，49,538,316 字节 MD5 `2cb72a6570bc67e0eb4602317ebc52fc`
-- 历史版本：v19 `20261220-ff201fe7`（49,538,316 B `21854e7e…`）、v18 `20261220-ff201fe6`（48,923,916 B `cd1168d7…`）、v17 `20261220-ff201fe5`（48,923,916 B `f3782f32…`）、v16 `20261220-ff201fe4`（47,801,484 B `ebc5a08d…`）
+- 当前固件：`pwrt2010g-XG2010G-20261221-ff201ff1-airoha-an7581-gemtek_xg2010g-ubi-squashfs-sysupgrade.itb`（v22）
+  - MD5：`aff635f41cd42dd36beb1d4e35dde37a`
+  - SHA256：`4c8f9dbade647632c8840dfe3a9d318b2c9fe54f9d8a0208f17cd6607fd37572`
+  - 大小：49,538,316 字节（内嵌 hsqs 偏移 5,713,920；rootfs 43,823,104 B MD5 `2ac28f7a5a00e3ae125d8c73121b3f9f`）
+- 上一版（保留回退）：v21 `20261221-ff201fe9`，49,538,316 字节 MD5 `539d9cb4eae745ccee124b25203219e3`
+- 历史版本：v20 `20261221-ff201fe8`（49,538,316 B `2cb72a65…`）、v19 `20261220-ff201fe7`（49,538,316 B `21854e7e…`）、v18 `20261220-ff201fe6`（48,923,916 B `cd1168d7…`）、v17 `20261220-ff201fe5`（48,923,916 B `f3782f32…`）、v16 `20261220-ff201fe4`（47,801,484 B `ebc5a08d…`）
 
 ## 特性
 
@@ -28,6 +30,16 @@ Gemtek XG2010G（Airoha AN7581）自用 QWRT 定制固件，基于 naoki66 上�
   - 四路 LED 灯效（ledfx）
   - 网口 PHY 复位（phyreset）
   - 在线升级（自建 OTA 页，`config-epoch=3`，升级源为本仓库 `pwrt2010g/xg2010g` 的 GitHub Releases）
+
+## 20261221-ff201ff1 更新记录（v22）
+
+- **基线 = v21（20261221-ff201fe9）**，v21 全部内容保留；只做 2 处 rpcd ubus 连接泄漏热修 + 5 个版本文件改版本串，内核 / 模块 / 主题 / 配置 / 补丁零改动（rootfs 4046 条、381 软链与 v21 逐项一致，仅 6 个文件内容变化）。
+- **热修 ① `/usr/share/rpcd/ucode/luci.vantage`**（34,043 B `828bb0cb…` → 34,345 B `2c2a080d…`）：`wireless.call` 每次调用 `connect()` 新建 ubus 连接且从不释放；naoki66 仪表盘前端约 1 次/分钟轮询，14.7 小时漏 993 条把 ubusd 的 1024 fd 打满 → 所有 LuCI 页 `Reference error`、`ubus list` 失败、`/etc/init.d/rpcd stop` 失效（只能 kill 让 procd 拉起）。改为模块级缓存连接（`let vantage_ubus = null;` 首次 `connect()` 后复用）。
+- **热修 ② `/usr/share/rpcd/ucode/luci`**（18,307 B `cfae52e1…` → 18,330 B `8ac8e342…`）：`getBuiltinEthernetPorts` 只 `connect()` 没有 `disconnect()`（状态总览端口组件轮询每次 +1 fd），在 `return { result: ports };` 前补 `ubus.disconnect()`。
+- **版本串 → `20261221-ff201ff1`**（5 文件）：`etc/openwrt_version` 18 B `f33625a0…`、`etc/openwrt_release` 241 B `386294ba…`、`etc/os-release` / `usr/lib/os-release` 766 B `21db052a…`、`etc/banner` 447 B `8ed49c00…`；FIT desc + fwtool meta 同步。
+- **内核/模块（与 v21 同一份，未重编）**：Linux 6.18.60 `#10 SMP Sun Dec 20 20:12:00 UTC 2026`，Image 14,088,200 B MD5 `d6ee7325f087baea8c2c87eaa7177517`；`nf_flow_table.ko` 58,952 B `932256a6…`、`nf_flow_table_inet.ko` `c1ce5ba8…`、`nft_flow_offload.ko` `a271ba8f…`；rootfs 43,823,104 B MD5 `2ac28f7a5a00e3ae125d8c73121b3f9f` sha256 `96282176bc6e00f6957d96ad9c12d9c14d829b409f201880c5c6852860e40d2c`；ITB 49,538,316 B MD5 `aff635f41cd42dd36beb1d4e35dde37a` sha256 `4c8f9dbade647632c8840dfe3a9d318b2c9fe54f9d8a0208f17cd6607fd37572`。
+- **实测（2026-12-21）**：保留设置 `sysupgrade -v` 上线，刷后 `oc.conf` 恢复 1400、`/etc/config/luci` 带回的 `Design` 旧键已 `uci -q delete luci.themes.Design`；自检 `check-20261221-ff201ff1-on-router.sh` → **PASS=159 FAIL=0**（v21 原 152 项全保留 + 7 项热修/泄漏回归）；rpcd fd 回归 23 → 20× `luci.vantage.wireless` + 10× `luci.getBuiltinEthernetPorts` 后 25（首调 +2 后恒定，不随调用次数增长），ubusd 34；三拨 UP、mwan3 6 online、PON operational；登录页正常无 `Reference error`；dmesg 无 oops/panic/BUG。
+- **OTA**：资产名含 `-20261221-ff201ff1-airoha-an7581-gemtek_xg2010g-ubi-`，Release 正文仅一处 `OTA: config-epoch=3`，附件含 `sha256sums-2010.config` → v21 设备 OTA 可检测到 v22；v22 设备 == latest 不循环提示。默认完全跟随 v21（主题 qwrt、超频默认 1200/performance）。
 
 ## 20261221-ff201fe9 更新记录（v21）
 
@@ -66,7 +78,7 @@ Gemtek XG2010G（Airoha AN7581）自用 QWRT 定制固件，基于 naoki66 上�
 - **版本标识 → `20261220-ff201fe5`**：4 文件（`openwrt_version` 18B `f31bf695`、`openwrt_release` 241B `918221a8`、`usr/lib/os-release` 766B `f14868a1`、`banner` 447B `33c5ee4a`）+ FIT desc + fwtool meta；OTA `config-epoch=3` 不变。内核与 v15/v16 逐字节相同（Linux 6.18.60 `#6 SMP Fri Dec 18 11:30:48 UTC 2026`，`Image-v15.bin` `a271971c…`、`kernel-v15.gz` `661817d3…`、DTB `f8a5a3cd…`）。
 - **rootfs**：43,208,704B md5 `f8b1d4db5f316235f9e71dddd375c027` sha256 `2a767a7a5c5ce38892b3b0785fb04e3fabb3ddb7510a5c8f128420ae18887fbb`；`unsquashfs4 -ll` 3882 → 3991 条（+109：+10 目录、+78 文件、+21 符号链接；替换既有 12 条：design 3、`/bin/tar` 链接、`arch`、`world`、`installed`、`scripts.tar.gz`、4 个版本文件；0 删除）。
 - **itb**：48,923,916B（755）md5 `f3782f32e4cb1a8beb10a8151cf15fb0` sha256 `18376fdeb6c899b2bc45f95d0e260deb4126904d37607741e0e2ad98968d3b58`；FIT crc32 kernel `9658cb55` / dtb `5aa7b94a` / rootfs `38fce32b`（rootfs sha1 `c97f2824…`）。
-- **验证与实测（2026-12-20）**：内嵌 kernel/dtb/rootfs 逐字节一致；`fwtool -i` 元数据一致；现机 fe4 上 `sysupgrade -T` → **Signature check OK**。**已保留设置刷入现机**（17:38 `sysupgrade -v`，17:44 上线运行 `20261220-ff201fe5`）：`/rom` design 3 件/iStore 文件/版本标识与构建一致；`/etc/config/{pon,network}` 保留，三拨 UP（198.51.100.1 / 198.51.100.2 / 198.51.100.3，含 IPv6）、mwan3 6 online、PON operational `epon-10g-10g`；`/etc/airoha-oc.conf` 刷后被重置 1200/performance，已从刷前快照恢复 1400/performance/1200000（`5d2de23f`，PLL 1400MHz）。自检 `check-20261220-ff201fe5-on-router.sh`（95 个判定点）→ **RESULT: PASS=94 FAIL=0**（1 项 INFO 不计失败）。
+- **验证与实测（2026-12-20）**：内嵌 kernel/dtb/rootfs 逐字节一致；`fwtool -i` 元数据一致；现机 fe4 上 `sysupgrade -T` → **Signature check OK**。**已保留设置刷入现机**（17:38 `sysupgrade -v`，17:44 上线运行 `20261220-ff201fe5`）：`/rom` design 3 件/iStore 文件/版本标识与构建一致；`/etc/config/{pon,network}` 保留，三拨 UP（三拨公网 IPv4 已脱敏，含 IPv6）、mwan3 6 online、PON operational `epon-10g-10g`；`/etc/airoha-oc.conf` 刷后被重置 1200/performance，已从刷前快照恢复 1400/performance/1200000（`5d2de23f`，PLL 1400MHz）。自检 `check-20261220-ff201fe5-on-router.sh`（95 个判定点）→ **RESULT: PASS=94 FAIL=0**（1 项 INFO 不计失败）。
 - 1215 备份同步增量：iStore 非个人设置 54 文件入基线（363 → 417 条）、54 份副本（492 → 546）、design 3 文件同步、说明书 v13、14 个 tar 成员级增量（未改成员逐字节保留；按确认替换旧 `liblzma.so.5.8.4`/旧 xz 为 5.8.5/新 xz-lzmautils）。
 
 ## 20261220-ff201fe4 更新记录（v16）
@@ -77,7 +89,7 @@ Gemtek XG2010G（Airoha AN7581）自用 QWRT 定制固件，基于 naoki66 上�
 - **版本标识 → 20261220-ff201fe4**：`etc/openwrt_version` 18B `f858fbc7…`、`etc/openwrt_release` 241B `77595d11…`、`usr/lib/os-release` 766B `6dd85834…`（`etc/os-release` 符号链接）、`etc/banner` 447B `b12c3948…`；FIT desc / fwtool meta 同步 fe4；OTA `config-epoch=3` 不变。
 - **内核与 v15 逐字节相同（未重编）**：Linux 6.18.60 `#6 SMP Fri Dec 18 11:30:48 UTC 2026`；`Image-v15.bin` 14,088,200B `a271971c7dcf64e0ee33dcafe50d476d`；`kernel-v15.gz` 5,674,821B `661817d3368d365d47f23cb77258afff`；DTB 32,482B `f8a5a3cd…`；v15 的 `airoha_ppe_foe_flow_stats_update()` 禁流统计改道修复、清 bit22、`pse-buffer-guard.sh`（S99/K10）、NPU 八核心页四件套（`a15f140a`/`4b07ae61`/`9f15de8e`/`5f06776d`）、2 层 VLAN+macvlan+PPPoE、3 模块、LED、ponled 默认 traffic、超频自启默认 1200/performance、三项加速默认全开、bind_rate=2 全部保留。
 - **rootfs**：42,086,400B md5 `c034ccaf54f9fc92e361e83b7c9f8391` sha256 `db3f539664566e228c3cf80193c1b54068f39ef04ce6463b0dcfff6b7684cd03`（3884 条；与 v15 差异 8 文件：status.js + 4 版本文件 + 2 时区显示 JS + uci-defaults）；itb 47,801,484B md5 `ebc5a08d73b7e9418aa5c7946d666f10` sha256 `4e81ef10c63e7cf4e7457f52efe7a2fb4d11939a29d090d91773a572b580c038`；FIT crc32 kernel `9658cb55` / dtb `5aa7b94a` / rootfs `39579589`（rootfs sha1 `cca63fedce11f5982a7c406b4ed23799b27a02d6`）。
-- **验证与实测（2026-12-20）**：内嵌 kernel/rootfs 逐字节一致；`fwtool -i` 元数据 cmp 一致；`sysupgrade -T` → **Signature check OK**。**已 `sysupgrade -n` 空白刷入现机**（02:30 起约 16 分钟上线，运行 `20261220-ff201fe4`）：`/rom` 关键文件 md5 与构建一致，`uci show system` → `timezone=CST-8 / zonename=Asia/Shanghai / clock_timestyle=1`，自检 `check-20261220-ff201fe4-on-router.sh`（67 项）→ **RESULT: PASS=65 FAIL=0**（2 项 INFO 提示不计失败）；导入原 `pon`/`network` 后三拨全 UP（198.51.100.4 / 198.51.100.9 / 198.51.100.5，含 IPv6）、mwan3 6 online、PON `epon-10g-10g` registered（LLID 23，ponledd 绿灯）、PSE guard 在跑、PLL 已恢复 1400MHz / 64°C。
+- **验证与实测（2026-12-20）**：内嵌 kernel/rootfs 逐字节一致；`fwtool -i` 元数据 cmp 一致；`sysupgrade -T` → **Signature check OK**。**已 `sysupgrade -n` 空白刷入现机**（02:30 起约 16 分钟上线，运行 `20261220-ff201fe4`）：`/rom` 关键文件 md5 与构建一致，`uci show system` → `timezone=CST-8 / zonename=Asia/Shanghai / clock_timestyle=1`，自检 `check-20261220-ff201fe4-on-router.sh`（67 项）→ **RESULT: PASS=65 FAIL=0**（2 项 INFO 提示不计失败）；导入原 `pon`/`network` 后三拨全 UP（三拨公网 IPv4 已脱敏，含 IPv6）、mwan3 6 online、PON `epon-10g-10g` registered（LLID 23，ponledd 绿灯）、PSE guard 在跑、PLL 已恢复 1400MHz / 64°C。
 
 ## 20261218-ff201fe3 修复记录（v15）
 
@@ -97,13 +109,13 @@ Gemtek XG2010G（Airoha AN7581）自用 QWRT 定制固件，基于 naoki66 上�
   - **lan4 板级 LED 默认（第 4 版加入）**：`/etc/board.d/01_leds` 的 `lan4-yellow` 改为 `link_10 link_100 link_1000 tx rx`（有链路常亮+收发闪），`lan4-green` 保持 `link_10 link_100 link_1000`；2,544B md5 `d2e44f7583c3da5d70d08c332532a5f2`（644）。
   - **lan3 EN8811H LED 规则重排（第 5 版加入）**：重编 `air_en8811h.ko`（`AIR_DEFAULT_TRIGGER_LED0/1/2`）：LED0 绿=`LINK`（有链路常亮）、LED1 黄=`LINK|RX|TX`（有链路常亮+收发闪）、LED2 同 LED1；新模块 21,576B md5 `3f8f47de6b66d94f5ed4d36fe51c6345`（原 21,928B `83c7fd12…`），路径 `/lib/modules/6.18.60/air_en8811h.ko`；源码差异见配套 `03-PPE补丁/07-v14新增-2vlan-macvlan/en8811h-led-default.diff`。
   - 其余（内核 #5、3 模块、9999-49、flow_stats、bind_rate=2、三项加速默认全开、页面权限 755/644、OTA `config-epoch=3`）不改。rootfs md5 `81815dd731bac57e7535dd866374e363`（sha256 `9af1fda8222c12e0489347d4023d3e0b7e2d52726f869b85872bfc6fd17cb5d0`）；`unsquashfs4 -ll` 3882 条，与 15:27 第 3 版仅 `/dev/console` 时间戳 + `01_leds` + `air_en8811h.ko` 三项差异。
-- **实测（16:36 最终版，2026-12-18 16:37 以 `sysupgrade -n` 空白刷入，路由器 192.168.0.1）**：空白启动上线；恢复 root 密码（shadow `9104d9af…`）/LOID（`/etc/config/pon` `5b347ec4…`）/三拨（`/etc/config/network` `8af7e00e…`）/防火墙（`df593921…`）后三拨 UP（198.51.100.6 / 198.51.100.7 / 198.51.100.8，含 IPv6，sid `2d5f`/`520f`/`29f3`）、mwan3 6 online；默认值 `/rom` 层实测 ponled `mode='traffic'`（模式二）、OC conf 1200/performance/1200000、S99/K10 链接存在、无 user-off、`01_leds` `d2e44f75…`、`air_en8811h.ko` `3f8f47de…`，`airoha-oc-guard.sh daemon` 在跑（PLL=1200MHz、governor=performance、max_freq=1200000）；更新后的自检 `check-20261218-ff201fe2-on-router.sh`（md5 `7a86de0a…`，10,164B，755，53 项）→ **PASS=53 FAIL=0**；保留修复项复核全部通过（`flow_stats: hardware`、`PSE_FC_CFG=0x00A102EB`、`ppe_bind_rate=2` 三处一致、PSE 空闲 `0x00002F20`、三项加速默认全开）。满血实测：IPv4 三拨并发限速 7 路（5 路成功各约 4.20MB/s）与不限速 6 路（合计 **245,697,024B**，约 1–3 秒内完成，单流峰值 64MB/s）全 `[HW_OFFLOAD]`/BND（`vlan=816,0`，`ib1` 例 `0x215101f1`/`0x21510209`，`VLAN_LAYER=1`/`VPM=1`/`PPPOE=1`，三 sid 均出现）；IPv6 5T 限速下载 40,956,912B（curl 200，4,199,669 B/s）：WAN `ib1=2b51024f`（packets=10025 bytes=1000737，sid `2d5f`）/ LAN 回程 `ib1=2b00024f`（packets=21752 bytes=32576115）；2 层 VLAN route 模拟 BND `vlan=816,100 ib1=6122026a`（`VLAN_LAYER=2`/`VPM=2`，packets=117 bytes=13338）；2 层 VLAN+macvlan route 模拟 BND `eth=00:00:5e:00:53:01→00:00:5e:00:53:02 vlan=816,100 ib1=61220272`（`VLAN_LAYER=2`/`VPM=2`，packets=117 bytes=13338）；conntrack 全 `[HW_OFFLOAD]`、offload drops 全 0；2 层 VLAN+PPPoE 同时因本 ISP OLT 不响应双标签 PADI 未能在现网建立（PON 桥接子流未帧级实测）；测试临时对象全清理、配置 md5 不变、复跑自检 PASS=53 FAIL=0。历史：08:05 首版 PASS=39；08:35 第 2 版 15:10 PASS=40（ib1 2b5158d0/2b0058d0、612258dd/612258e4）；15:27 第 3 版 15:28 PASS=47（ib1 2b5100ab/2b0000ab、61220128）；16:24 第 4 版 PASS=51（仅 lan4 LED）。
+- **实测（16:36 最终版，2026-12-18 16:37 以 `sysupgrade -n` 空白刷入，路由器 192.168.0.1）**：空白启动上线；恢复 root 密码（shadow `9104d9af…`）/LOID（`/etc/config/pon` `5b347ec4…`）/三拨（`/etc/config/network` `8af7e00e…`）/防火墙（`df593921…`）后三拨 UP（三拨公网 IPv4 已脱敏，含 IPv6，sid `2d5f`/`520f`/`29f3`）、mwan3 6 online；默认值 `/rom` 层实测 ponled `mode='traffic'`（模式二）、OC conf 1200/performance/1200000、S99/K10 链接存在、无 user-off、`01_leds` `d2e44f75…`、`air_en8811h.ko` `3f8f47de…`，`airoha-oc-guard.sh daemon` 在跑（PLL=1200MHz、governor=performance、max_freq=1200000）；更新后的自检 `check-20261218-ff201fe2-on-router.sh`（md5 `7a86de0a…`，10,164B，755，53 项）→ **PASS=53 FAIL=0**；保留修复项复核全部通过（`flow_stats: hardware`、`PSE_FC_CFG=0x00A102EB`、`ppe_bind_rate=2` 三处一致、PSE 空闲 `0x00002F20`、三项加速默认全开）。满血实测：IPv4 三拨并发限速 7 路（5 路成功各约 4.20MB/s）与不限速 6 路（合计 **245,697,024B**，约 1–3 秒内完成，单流峰值 64MB/s）全 `[HW_OFFLOAD]`/BND（`vlan=816,0`，`ib1` 例 `0x215101f1`/`0x21510209`，`VLAN_LAYER=1`/`VPM=1`/`PPPOE=1`，三 sid 均出现）；IPv6 5T 限速下载 40,956,912B（curl 200，4,199,669 B/s）：WAN `ib1=2b51024f`（packets=10025 bytes=1000737，sid `2d5f`）/ LAN 回程 `ib1=2b00024f`（packets=21752 bytes=32576115）；2 层 VLAN route 模拟 BND `vlan=816,100 ib1=6122026a`（`VLAN_LAYER=2`/`VPM=2`，packets=117 bytes=13338）；2 层 VLAN+macvlan route 模拟 BND `eth=<LAN MAC>→<macvlan MAC> vlan=816,100 ib1=61220272`（`VLAN_LAYER=2`/`VPM=2`，packets=117 bytes=13338）；conntrack 全 `[HW_OFFLOAD]`、offload drops 全 0；2 层 VLAN+PPPoE 同时因本 ISP OLT 不响应双标签 PADI 未能在现网建立（PON 桥接子流未帧级实测）；测试临时对象全清理、配置 md5 不变、复跑自检 PASS=53 FAIL=0。历史：08:05 首版 PASS=39；08:35 第 2 版 15:10 PASS=40（ib1 2b5158d0/2b0058d0、612258dd/612258e4）；15:27 第 3 版 15:28 PASS=47（ib1 2b5100ab/2b0000ab、61220128）；16:24 第 4 版 PASS=51（仅 lan4 LED）。
 
 ## 刷机
 
 ```sh
-sysupgrade -T /tmp/pwrt2010g-XG2010G-20261221-ff201fe8-airoha-an7581-gemtek_xg2010g-ubi-squashfs-sysupgrade.itb
-sysupgrade -v /tmp/pwrt2010g-XG2010G-20261221-ff201fe8-airoha-an7581-gemtek_xg2010g-ubi-squashfs-sysupgrade.itb
+sysupgrade -T /tmp/pwrt2010g-XG2010G-20261221-ff201ff1-airoha-an7581-gemtek_xg2010g-ubi-squashfs-sysupgrade.itb
+sysupgrade -v /tmp/pwrt2010g-XG2010G-20261221-ff201ff1-airoha-an7581-gemtek_xg2010g-ubi-squashfs-sysupgrade.itb
 ```
 
 - 版本标识格式 `YYYYMMDD-<6~40位小写hex>`，资产名须匹配 `-YYYYMMDD-hex-airoha-an7581-gemtek_xg2010g-ubi-squashfs-sysupgrade.itb`
