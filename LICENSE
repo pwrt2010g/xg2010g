@@ -1,0 +1,13 @@
+SPDX-License-Identifier: CC-BY-SA-4.0
+
+Copyright (c) 2026 pwrt2010g
+
+This repository (README, release notes and other documentation) is licensed
+under the Creative Commons Attribution-ShareAlike 4.0 International License
+(CC-BY-SA-4.0): https://creativecommons.org/licenses/by-sa/4.0/legalcode
+
+Firmware images attached to Releases are built by the repository owner from
+GPL-2.0-or-later OpenWrt/QWRT sources; the corresponding sources, patches and
+licence notices live in https://github.com/pwrt2010g/xg2010g-extras (code and
+patches: GPL-2.0-or-later; documentation: CC-BY-SA-4.0). Third-party themes and
+packages keep their original licences (see extras repository THIRD-PARTY.md).
