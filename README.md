@@ -1,16 +1,17 @@
 <!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->
 # XG2010G QWRT 固件
 
-Gemtek XG2010G（Airoha AN7581）自用 QWRT 定制固件，基于 naoki66 上游 20261203 定制，当前版本 **20261221-ff201ff1**（v22）。
+Gemtek XG2010G（Airoha AN7581）自用 QWRT 定制固件，基于 naoki66 上游 20261203 定制，当前版本 **20261223-ff201ff2**（v23）。
 
 - 配套仓库：[xg2010g-extras](https://github.com/pwrt2010g/xg2010g-extras)（PPE 补丁全套、自建页面源码、主题、说明书、关键运行件、历史固件、扩展包）
 
 - 下载 / 在线升级：见 [Releases](../../releases)
-- 当前固件：`pwrt2010g-XG2010G-20261221-ff201ff1-airoha-an7581-gemtek_xg2010g-ubi-squashfs-sysupgrade.itb`（v22，重打版：主题菜单微调 4 文件已进 rootfs）
-  - MD5：`33b7a39b03a151d5a00c034d3a1e8d4d`
-  - SHA256：`523d8126f7bf60c59ae1004244ad4751d415e12f79f322f88f3ec8e06d3b57e0`
-  - 大小：49,538,316 字节（内嵌 hsqs 偏移 5,713,920；rootfs 43,823,104 B MD5 `ddd7d491ed08c90781ec671931736a41`）
-- 上一版（保留回退）：v21 `20261221-ff201fe9`，49,538,316 字节 MD5 `539d9cb4eae745ccee124b25203219e3`
+- 当前固件：`pwrt2010g-XG2010G-20261223-ff201ff2-airoha-an7581-gemtek_xg2010g-ubi-squashfs-sysupgrade.itb`（v23：仅 PSE 共享缓冲守卫升级 v2.3 健康感知 + 版本串；其余与 v22 逐字节相同）
+  - MD5：`db18e05380ff0acbc7a7f4b68bdb063d`
+  - SHA256：`c19c62eedaaa7271a241f96d30f41a97bf1ab0c4aecba996f6de6beb209bd609`
+  - 大小：49,538,316 字节（内嵌 hsqs 偏移 5,713,920；rootfs 43,823,104 B MD5 `1137c29275697769577ae039b6d1ba9d`）
+- 上一版（保留回退）：v22 `20261221-ff201ff1`（重打版），49,538,316 字节 MD5 `33b7a39b03a151d5a00c034d3a1e8d4d`
+- 历史版本：v21 `20261221-ff201fe9`（49,538,316 B `539d9cb4…`）
 - 历史版本：v20 `20261221-ff201fe8`（49,538,316 B `2cb72a65…`）、v19 `20261220-ff201fe7`（49,538,316 B `21854e7e…`）、v18 `20261220-ff201fe6`（48,923,916 B `cd1168d7…`）、v17 `20261220-ff201fe5`（48,923,916 B `f3782f32…`）、v16 `20261220-ff201fe4`（47,801,484 B `ebc5a08d…`）；更早：v15 `20261218-ff201fe3`、v14 `20261218-ff201fe2`、首版 `20261218-ff201fe1`（v13 系首发，均见 Releases）
 
 ## 特性
@@ -31,6 +32,19 @@ Gemtek XG2010G（Airoha AN7581）自用 QWRT 定制固件，基于 naoki66 上�
   - 四路 LED 灯效（ledfx）
   - 网口 PHY 复位（phyreset）
   - 在线升级（自建 OTA 页，`config-epoch=3`，升级源为本仓库 `pwrt2010g/xg2010g` 的 GitHub Releases）
+
+## 20261223-ff201ff2 更新记录（v23）
+
+- **基线 = v22 最终重打版（20261221-ff201ff1）**，v22 全部内容保留；唯一功能改动是 `/usr/bin/pse-buffer-guard.sh` 升级为 v2.3（健康感知），另 5 个版本文件改版本串（内核 / 模块 / 配置 / 主题 / 补丁 / 页面全部零改动）。
+- **PSE 守卫 v2.3**：`/usr/bin/pse-buffer-guard.sh` 1322 B `6571667b…` → 3456 B `8bdd2208…`（0755）。旧版只看共享池水位（≥90% 连续 3 次≈15 秒即重启），2.5G+1G 双口高并发时 1G 口出口拥塞造成 93–99% 正常排队会被误重启。新版：≥90% 时先查 P6 CDM3 OQ（`0x1fb50168`）为空，且存在 IPv4 默认路由（`ip -4 route show default`，通用）时 WAN ping（223.5.5.5 / 119.29.29.29）通 → 判健康，只累计 `busy`；不健康（OQ 非空，或有默认路由但两个 ping 都失败）连续 3 次→重启。`busy` 连续 720 次（约 1 小时）高水位时测 `/proc/net/dev` 非 lo 接口 `rx` 单向流量：≥500 Mbps 判正常拥塞清零，<500 Mbps 才判卡死重启。无默认路由时不做 ping 判定。5 秒轮询 / 90% 阈值 / 75% 记日志 / 服务方式均不变。
+- **版本串 → `20261223-ff201ff2`**（4 文件）：`etc/openwrt_version` `afd3da20…`、`etc/openwrt_release` `3e856f0d…`、`usr/lib/os-release`（含 `etc/os-release` 软链）`0721d400…`、`etc/banner` `acd104bb…`；FIT description 与 fwtool 元数据同步。
+- **内核/模块/rootfs**：内核 6.18.60 `#10 SMP Sun Dec 20 20:12:00 UTC 2026`、Image `d6ee7325…`、gzip `0d23ea86…`、dtb `f8a5a3cd…`、`nf_flow_table.ko` `932256a6…` 等与 v22 逐字节相同；rootfs 43,823,104 B MD5 `1137c29275697769577ae039b6d1ba9d` sha256 `9513caab83846a1b21960907792ac8250445f48dde4571a452d4f705ce33ce6f`；与 v22 对比（4044 条清单/软链）仅上述 5 个文件内容不同，无增删、权限/属主一致。
+- **ITB**：49,538,316 B MD5 `db18e05380ff0acbc7a7f4b68bdb063d` sha256 `c19c62eedaaa7271a241f96d30f41a97bf1ab0c4aecba996f6de6beb209bd609`；`mkimage -E -B 0x1000` + `fwtool -I`（回读一致），内嵌 rootfs 偏移 5,713,920；`sysupgrade -T` Signature check OK。
+- **刷机（2026-12-23）**：`sysupgrade -n` 空白刷入，首次启动默认配置（network 自动生成 642 B、shadow 空密码、oc 1200），随后写入恢复的三拨网络 / PON / root 密码 / 1400 performance 配置并重启；三拨 UP、mwan3 6 online、PLL 1400 MHz；`uci -q delete luci.themes.Design` 清刷后旧键；自检 `check-20261223-ff201ff2-on-router.sh` → **PASS=164 FAIL=0**（v22 原 159 项全保留 + 5 项守卫断言）。
+- **PPE 天花板（两条有线 5G 网卡路径）**：三拨 IPv4 5 路并发两路径均 206、BND 三线全覆盖（`ib1=2151xxxx`），IPv6 tuna 路径 A 200 / 41,122,631 B / 2.10 MB/s（`ib1=2b510718` / `2b000718`，IPv6 5T bound 10；路径 B 受二级路由 IPv6 TCP 环境限制）；2 层 VLAN 路由模拟 `ib1=612207b0/be`、2 层 VLAN+macvlan `ib1=612207ca/cb`（`vlan=816,100`、`[HW_OFFLOAD]`、drops 0）；4 流并发 CPU 空闲约 89–90%、HW_OFFLOAD 62–77；`flow_stats: hardware`、`bind_rate=00020002`、`PSE_FC_CFG=0x00A102EB`、`PSE_SHARE_BUF_STA=0x2F20`、WRED 符合、三项加速开关全开、6 个 bridge-nf sysctl=1；测后现场清理、配置 md5 不变、自检 PASS=164 FAIL=0。
+- **四口有线 1 分钟暴力测试（40 流/口）**：lan1/en9 接口 rx 2.71 Gbps（curl 2.29 Gbps / 17.71 GB）、lan2/en7 2.80 Gbps（2.32 Gbps / 17.97 GB）、lan3/en6 1.95 Gbps（1.74 Gbps / 13.45 GB）、lan4/en5 0.98 Gbps（0.87 Gbps / 6.76 GB，1G 口跑满）；守卫全程未重启。
+- **稳定性长测**（40 流/卡）：四口 1 分钟暴力测试 lan1 2.71 / lan2 2.80 / lan3 1.95 / lan4 0.98 Gbps；30 分钟第 1 组（lan1+lan2，1802 s）累计 1084.2 GB，1 秒合计均值 5.07 Gbps（P10 4.94 / P90 5.18 / CV 0.081），CPU 平均 90.4% idle，HW_OFFLOAD 平均 144，ping 179/179、178/179；30 分钟第 2 组（lan3+lan4，换源 20.04.6 + hf-mirror shard4，1802 s）累计 501.3 GB，合计均值 2.23 Gbps（P10 2.10 / P90 2.36 / CV 0.047），CPU 平均 96.6% idle，HW_OFFLOAD 平均 113，ping 180/180；两组全程 PSE 守卫 `unhealthy=0`、`rebooting=0`，设备 uptime 连续无重启，测后 `PSE_SHARE_BUF_STA=0x2F20`、`P6 OQ=0x00020000`、配置 md5 不变。
+- **OTA**：资产名含 `-20261223-ff201ff2-airoha-an7581-gemtek_xg2010g-ubi-`，Release 正文仅一处 `OTA: config-epoch=3`，附件含 `sha256sums-2010.config`；默认完全跟随 v22（qwrt 主题、超频默认 1200/performance、三项加速全开）。v22 设备 OTA 可检测到 v23；v23 设备 == latest 不循环提示。
 
 ## 20261221-ff201ff1 更新记录（v22）
 
