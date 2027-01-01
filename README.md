@@ -1,37 +1,28 @@
 <!-- SPDX-License-Identifier: CC-BY-SA-4.0 -->
 # XG2010G QWRT 固件
 
-Gemtek XG2010G（Airoha AN7581）自用 QWRT 定制固件，基于 naoki66 上游 20261203 定制，当前版本 **20261223-ff201ff2**（v23）。
+Gemtek XG2010G（Airoha AN7581）自用 QWRT 定制固件，基于 naoki66 上游 20261203 定制，当前版本 **20261226-ff201fh5**（v24）。
 
 - 配套仓库：[xg2010g-extras](https://github.com/pwrt2010g/xg2010g-extras)（PPE 补丁全套、自建页面源码、主题、说明书、关键运行件、历史固件、扩展包）
 
 - 下载 / 在线升级：见 [Releases](../../releases)
-- 当前固件：`pwrt2010g-XG2010G-20261223-ff201ff2-airoha-an7581-gemtek_xg2010g-ubi-squashfs-sysupgrade.itb`（v23：仅 PSE 共享缓冲守卫升级 v2.3 健康感知 + 版本串；其余与 v22 逐字节相同）
-  - MD5：`db18e05380ff0acbc7a7f4b68bdb063d`
-  - SHA256：`c19c62eedaaa7271a241f96d30f41a97bf1ab0c4aecba996f6de6beb209bd609`
-  - 大小：49,538,316 字节（内嵌 hsqs 偏移 5,713,920；rootfs 43,823,104 B MD5 `1137c29275697769577ae039b6d1ba9d`）
-- 上一版（保留回退）：v22 `20261221-ff201ff1`（重打版），49,538,316 字节 MD5 `33b7a39b03a151d5a00c034d3a1e8d4d`
-- 历史版本：v21 `20261221-ff201fe9`（49,538,316 B `539d9cb4…`）
-- 历史版本：v20 `20261221-ff201fe8`（49,538,316 B `2cb72a65…`）、v19 `20261220-ff201fe7`（49,538,316 B `21854e7e…`）、v18 `20261220-ff201fe6`（48,923,916 B `cd1168d7…`）、v17 `20261220-ff201fe5`（48,923,916 B `f3782f32…`）、v16 `20261220-ff201fe4`（47,801,484 B `ebc5a08d…`）；更早：v15 `20261218-ff201fe3`、v14 `20261218-ff201fe2`、首版 `20261218-ff201fe1`（v13 系首发，均见 Releases）
+- 当前固件：`pwrt2010g-XG2010G-20261226-ff201fh5-airoha-an7581-gemtek_xg2010g-ubi-squashfs-sysupgrade.itb`（v24：内核 6.18.67 + PPE/稳定性补丁链 + 现网现状全量打包；发布附件 ASCII 别名 `…-sysupgrade-tuominban.itb`）
+  - MD5：`753a2d0adaed957787b2e8e97826b8a1`
+  - SHA256：`45691f17b712ae43bdd7ea604d4e3ba943bf039437904863364250e98e503c08`
+  - 大小：191,485,197 字节（内嵌 hsqs 偏移 5,951,488；rootfs 185,532,416 B MD5 `030707bfec5f53e66fb7d9364f0e707a`）
+- 上一版（保留回退）：v23 `20261223-ff201ff2`，49,538,316 字节 MD5 `db18e05380ff0acbc7a7f4b68bdb063d`
+- 历史版本：v22 `20261221-ff201ff1`（重打版 49,538,316 B `33b7a39b…`）、v21 `20261221-ff201fe9`（`539d9cb4…`）、v20 `20261221-ff201fe8`（`2cb72a65…`）、v19 `20261220-ff201fe7`（`21854e7e…`）、v18 `20261220-ff201fe6`（`cd1168d7…`）、v17 `20261220-ff201fe5`（`f3782f32…`）、v16 `20261220-ff201fe4`（`ebc5a08d…`）；更早：v15 `20261218-ff201fe3`、v14 `20261218-ff201fe2`、首版 `20261218-ff201fe1`（均见 Releases）
 
-## 特性
+## 20261226-ff201fh5 更新记录（v24）
 
-- **PPE 硬件加速**：三项加速默认全开（flow offloading / hw offload），PPE `bind_rate=2` pps；**v15 起 `airoha_ppe_foe_flow_stats_update()` 直接 return，不再把 offload 流改道 PSE 端口 6 / CDM3 / NPU 更新每流统计**（修复测速/突发重启；PPE 硬件转发照常，仅失去可选的每流 NPU 统计；`flow_stats: hardware` 保留）；开机清 `PSE_FC_CFG bit22`（9999-49，`0x00A102EB`）保留作安全约束
-- **每流加速上限（v14 引入，v15 保留）**：最多 **2 层 VLAN + PPPoE** 全 PPE 硬件加速（802.1q / 802.1ad 与 macvlan 叠层，per-flow 3 封装槽）；veth / 0x9100 / 本机发起 / 代理 / 隧道不加速
-- **桥接 L2 TTL 不衰减（v21 997-A）**：桥接/透明转发流（同一 bridge 的 port 之间）经 flowtable/PPE 硬件加速时不再减 TTL / hop_limit（IPv4/IPv6 保持 64；路由流仍正常 64→63）；桥接流仍 BND 5T + `[HW_OFFLOAD]`
-- **默认主题 qwrt（v21）**：自定义 design 主题更名为 qwrt，精简侧栏（去掉分组小字与「控制面板」菜单项）；`pwrt2010g`(naoki66)、`Maofan`、Bootstrap 主题保留（v22 重打：`pwrt2010g` 同样隐藏「控制面板」并去分节小字，`Maofan` 隐藏「控制面板」保留「Maofan 概览」，qwrt 未动）
-- **多拨与 VLAN**：三路 PPPoE（pppoe-wan / wan1 / wan2）+ macvlan，支持 1–2 层 802.1q / 802.1ad VLAN 上层
-- **超频**：自启页 `ocboot`，共 9 档（原厂 1200 + 超频 1250–1600 MHz，步进 50 MHz），**默认开启 1200MHz / performance**（`/etc/airoha-oc.conf`：`OC_MHZ=1200`/`GOVERNOR=performance`/`MAX_FREQ=1200000`；无 `/etc/airoha-oc.user-off`，`/etc/rc.d/S99airoha-overclock` 与 `K10airoha-overclock` 自启链接存在，开机由 `airoha-oc-guard.sh daemon` 生效；页面可手动关闭），BL31 直接重编程 PLL，带温度回落
-- **PON 指示灯**：`ponled` 默认模式二 `traffic`（孔A 光信号 / 孔B 跟随流量，`/etc/config/ponled` `mode=traffic`）
-- **网口指示灯默认（16:36 最终版）**：lan4（板级 `01_leds`）黄灯=有链路常亮+收发闪、绿灯=有链路常亮；lan3（EN8811H `air_en8811h.ko`）绿灯=有链路常亮、黄灯=有链路常亮+收发闪；lan1/lan2 为外部 PHY 直驱不受软件控制
-- **自建 LuCI 页面**：
-  - Airoha SoC Status（帧转发引擎 / PPE 状态）
-  - 超频自启（ocboot）
-  - NPU 八核心（`状态 → NPU 八核心`，融合版只读监控，8 核 PC/心跳/邮箱/看门狗）
-  - PON 指示灯（ponled）
-  - 四路 LED 灯效（ledfx）
-  - 网口 PHY 复位（phyreset）
-  - 在线升级（自建 OTA 页，`config-epoch=3`，升级源为本仓库 `pwrt2010g/xg2010g` 的 GitHub Releases）
+- **基线 = v23（20261223-ff201ff2）**，v23 全部行为/功能/补丁链保留；v24 = 内核升级 6.18.67 + v24x/fh 系列硬件加速与稳定性补丁 + 现网运行态/防护/脚本/配置全量打包进 rootfs。
+- **内核/模块/DTB（v24 新内核）**：Linux 6.18.67 `#14 SMP Sat Dec 26 08:30:00 UTC 2026`；Image 14,088,200 B MD5 `1b6a16c383e85a813359a018fdd47cb7`；gzip 5,918,666 B MD5 `28ea84d51cfcdcca186ea5d5ad756102`；DTB 24,876 B MD5 `3f9a5d6141e8010492a37fd98232a363`；模块 `nf_flow_table.ko` `7200600a…`、`nf_flow_table_inet.ko` `bffe4bc5…`、`nft_flow_offload.ko` `deccdb5b…`。
+- **内核/PPE 补丁**：crysister 998/999 适配（flowtable L2 padding、FDB/neigh/MTU 清理、RTL826x、TRNG、LRO 32K/WAN WRED、pause、410/413 等）；**963 双层 VLAN 压栈修复**（`vlan=816,100` / `ib1=6122xxxx`）；卸载诊断计数（`offload_diag` / `nf_flowtable_diag`）；`l2_claim_enable`；**路线 B `l2b_bind_ip`**（LAN→LAN 背靠背 10/10 3.46–3.49 Gbits/sec、TTL 128）；PSE 缓冲守卫 v2.3 保留、`PSE_FC_CFG=0x00A102EB`、`flow_stats: hardware`。
+- **rootfs 稳健化（fh4 起）**：`etc/init.d/dropbear` 加 `procd_append_param netdev "${ndev}"`（br-lan 重建 ifindex 变化后 dropbear 自动重启，SSH/LuCI 不断）；`rpcd` timeout 120→300；新增 `etc/sysctl.d/20-airoha-offload.conf`（`nf_conntrack_tcp_be_liberal=1`）与 `30-airoha-net.conf`（netdev_budget=600、netdev_max_backlog=8192、skb_defer_max=512、rmem/wmem_max=8MB、tcp_notsent_lowat=16384、tcp_pacing_ca_ratio=200）。
+- **现网运行态/防护/页面全量烘入（开机即恢复）**：三代理默认全关（OC/HP/PW enabled=0，OC 保留 rule/fake-ip-tun/cir1 配置不启动；dhcp 标准 resolvfile）；CPU 超频默认 1200/performance（`/etc/airoha-oc.conf`：`GOVERNOR=performance`/`MAX_FREQ=1200000`/`OC_MHZ=1200`）；新增 `probe-curl`、`lib-repull.sh`、`multiwan-redial-watchdog.sh`、`antiad-project.sh`、`boot-selfheal.sh`、`forensics.sh`、`etc/nftables.d/97-probe-port-mark.nft` 等；改写 `fw4-aftercare.sh`、`egress-intl-probe.sh`、`svc-watchdog.sh`、`sw-proxy`、`pon-cycle.sh`、`lib8-memguard.sh`、`proxy-bypass-apply.sh`、`luci.proxynode`/`luci.subhub`、`util_sing-box.lua`、`passwall/app.sh`+`nftables.sh`、`homeproxy/firewall_post.ut`+`generate_client.uc`、`init.d/{openclash,mwan3,homeproxy}`、`lib-observe.js`、`rc.local`、`crontabs/root` 等；cron 82 行（`multiwan-redial-wd`）；rc.local 启动 forensics/boot-selfheal；自建页面（lib-observe/proxynode/subhub/swproxy/blk/guard-observe/adblock-observe/ocboot/ledfx/ponled/wgstat 等）全保留；规则库/十库全量。
+- **防篡改基线**：`/etc/task-backup/md5sums.txt` 546→**555 行**（公开版）；`/etc/task-backup` 镜像、`archive-golden.tar.gz`、`cfgbase.tar.gz` 等保护体系就位；公开版离线 `md5sum -c` **555/555 OK**。
+- **固件交付**：`pwrt2010g-XG2010G-20261226-ff201fh5-airoha-an7581-gemtek_xg2010g-ubi-squashfs-sysupgrade.itb`（发布附件 ASCII 别名 `…-sysupgrade-tuominban.itb`），191,485,197 B，MD5 `753a2d0adaed957787b2e8e97826b8a1`，SHA256 `45691f17b712ae43bdd7ea604d4e3ba943bf039437904863364250e98e503c08`；rootfs 185,532,416 B MD5 `030707bfec5f53e66fb7d9364f0e707a`；FIT `QWRT XG2010G 20261226-ff201fh5 FIT`；`fwtool` 元数据 version/revision=`20261226-ff201fh5`；`sysupgrade -T` → **Signature check OK**；OTA `config-epoch=3` 不变；首次刷入请修改默认 root 口令并按需填写 PPPoE/代理节点/IPTV 列表。
+- **兼容/回退**：v23 `20261223-ff201ff2`（49,538,316 B `db18e053…`）、v22 `20261221-ff201ff1` 等原件见 Releases；`sysupgrade -T` 后 `sysupgrade -n` 刷回；异常走 U-Boot Web，勿点“重建 UBI”。
 
 ## 20261223-ff201ff2 更新记录（v23）
 

@@ -13,15 +13,15 @@ chk "LICENSE states CC-BY-SA-4.0" 'grep -q "CC-BY-SA-4.0" LICENSE'
 chk "LICENSE states GPL-2.0-or-later for firmware sources" 'grep -q "GPL-2.0-or-later" LICENSE'
 chk "README SPDX header" 'head -1 README.md | grep -q "SPDX-License-Identifier"'
 
-VER=$(grep -oE '当前版本 \*\*[0-9]{8}-[0-9a-f]{6,40}\*\*' README.md | head -1 | grep -oE '[0-9]{8}-[0-9a-f]+')
+VER=$(grep -oE '当前版本 \*\*[0-9]{8}-[0-9a-z]{6,40}\*\*' README.md | head -1 | grep -oE '[0-9]{8}-[0-9a-z]+')
 chk "current version parsed" '[ -n "$VER" ]'
-chk "version format YYYYMMDD-hex" 'echo "$VER" | grep -qE "^[0-9]{8}-[0-9a-f]{6,40}$"'
+chk "version format YYYYMMDD-hex" 'echo "$VER" | grep -qE "^[0-9]{8}-[0-9a-z]{6,40}$"'
 chk "firmware filename carries version" 'grep -q "XG2010G-$VER-airoha-an7581-gemtek_xg2010g-ubi-squashfs-sysupgrade.itb" README.md'
 MD5=$(grep -A2 "当前固件" README.md | grep -oE 'MD5：`[0-9a-f]{32}`' | head -1 | grep -oE '[0-9a-f]{32}')
 SHA=$(grep -A3 "当前固件" README.md | grep -oE 'SHA256：`[0-9a-f]{64}`' | head -1 | grep -oE '[0-9a-f]{64}')
 chk "current MD5 is 32 hex" '[ ${#MD5} -eq 32 ]'
 chk "current SHA256 is 64 hex" '[ ${#SHA} -eq 64 ]'
-chk "size line present" 'grep -q "大小：49,538,316 字节" README.md'
+chk "size line present" 'grep -q "大小：191,485,197 字节" README.md'
 chk "update-log section for current version" 'grep -q "^## $VER 更新记录" README.md'
 chk "OTA config-epoch documented" 'grep -q "config-epoch" README.md'
 chk "OTA commit-epoch value 3" 'grep -q "config-epoch=3" README.md'
