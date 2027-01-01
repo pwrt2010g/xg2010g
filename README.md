@@ -7,9 +7,9 @@ Gemtek XG2010G（Airoha AN7581）自用 QWRT 定制固件，基于 naoki66 上�
 
 - 下载 / 在线升级：见 [Releases](../../releases)
 - 当前固件：`pwrt2010g-XG2010G-20261226-ff201fh5-airoha-an7581-gemtek_xg2010g-ubi-squashfs-sysupgrade.itb`（v24：内核 6.18.67 + PPE/稳定性补丁链 + 现网现状全量打包；发布附件 ASCII 别名 `…-sysupgrade-tuominban.itb`）
-  - MD5：`ef035652a6d61e1347cdca30d6739f25`
-  - SHA256：`cc4bc48033236d467cae16ec70135b96e70a7cec46670e1f5190ee1bdf472305`
-  - 大小：191,485,197 字节（内嵌 hsqs 偏移 5,951,488；rootfs 185,532,416 B MD5 `575dfc6d33754a33f59d1ec1130511fd`）
+  - MD5：`d2039ee152486887f2e791c70c723b9b`
+  - SHA256：`371b951fdcf2615681464f15428ad744dc083cfd8313016bed643353116b6308`
+  - 大小：191,485,197 字节（内嵌 hsqs 偏移 5,951,488；rootfs 185,532,416 B MD5 `f5dcfdd964958e9334e88e683c3dd72c`）
 - 上一版（保留回退）：v23 `20261223-ff201ff2`，49,538,316 字节 MD5 `db18e05380ff0acbc7a7f4b68bdb063d`
 - 历史版本：v22 `20261221-ff201ff1`（重打版 49,538,316 B `33b7a39b…`）、v21 `20261221-ff201fe9`（`539d9cb4…`）、v20 `20261221-ff201fe8`（`2cb72a65…`）、v19 `20261220-ff201fe7`（`21854e7e…`）、v18 `20261220-ff201fe6`（`cd1168d7…`）、v17 `20261220-ff201fe5`（`f3782f32…`）、v16 `20261220-ff201fe4`（`ebc5a08d…`）；更早：v15 `20261218-ff201fe3`、v14 `20261218-ff201fe2`、首版 `20261218-ff201fe1`（均见 Releases）
 
@@ -42,7 +42,7 @@ Gemtek XG2010G（Airoha AN7581）自用 QWRT 定制固件，基于 naoki66 上�
 
 ### 三、交付与校验
 
-- **固件**：`pwrt2010g-XG2010G-20261226-ff201fh5-airoha-an7581-gemtek_xg2010g-ubi-squashfs-sysupgrade.itb`（发布附件 ASCII 别名 `…-sysupgrade-tuominban.itb`），191,485,197 B，MD5 `ef035652a6d61e1347cdca30d6739f25`，SHA256 `cc4bc48033236d467cae16ec70135b96e70a7cec46670e1f5190ee1bdf472305`；rootfs 185,532,416 B MD5 `575dfc6d33754a33f59d1ec1130511fd`；FIT `QWRT XG2010G 20261226-ff201fh5 FIT`；fwtool meta version/revision=`20261226-ff201fh5`；`sysupgrade -T` → **Signature check OK**；OTA `config-epoch=3` 不变。
+- **固件**：`pwrt2010g-XG2010G-20261226-ff201fh5-airoha-an7581-gemtek_xg2010g-ubi-squashfs-sysupgrade.itb`（发布附件 ASCII 别名 `…-sysupgrade-tuominban.itb`），191,485,197 B，MD5 `d2039ee152486887f2e791c70c723b9b`，SHA256 `371b951fdcf2615681464f15428ad744dc083cfd8313016bed643353116b6308`；rootfs 185,532,416 B MD5 `f5dcfdd964958e9334e88e683c3dd72c`；FIT `QWRT XG2010G 20261226-ff201fh5 FIT`；fwtool meta version/revision=`20261226-ff201fh5`；`sysupgrade -T` → **Signature check OK**；OTA `config-epoch=3` 不变。
 - **开机即用**：空白刷入开机后三代理全关、超频 1200/perf、三拨/mwan3、看门狗/防护/规则库/自建页面就位；首次刷入请修改默认 root 口令并按需填写 PPPoE、代理节点订阅与 IPTV 列表。
 - **回退**：v23 `20261223-ff201ff2`（49,538,316 B `db18e053…`）及更早版本见 Releases；`sysupgrade -T` 后 `sysupgrade -n` 刷回，异常走 U-Boot Web（勿点“重建 UBI”）。
 
@@ -160,3 +160,7 @@ sysupgrade -v /tmp/pwrt2010g-XG2010G-20261221-ff201ff1-airoha-an7581-gemtek_xg20
 
 ## 增量修复（2027-01-01 19:08）
 - EasyTier LuCI 4 模板（`easytier_cli/status/upload/web.htm`）AJAX 前缀由旧 `admin/vpn/easytier/...` 修正为控制器实际路由 `admin/services/easytier/...`，修复 EasyTier 页面全 Tab「加载超时，请点击刷新重试」（EasyTier core/web 本身正常；原路径 404 返回 HTML 致 JSON 解析失败）。仅此 4 文件变更，其余功能/基线/配置不变；自用版 fh5 与公开版脱敏版同步重打并更新哈希；`sysupgrade -T` Signature check OK。
+
+## 增量修复（2027-01-01 19:45）
+- EasyTier 完整修复已入自用版与公开版固件：①4 个 LuCI 模板 `easytier_{cli,status,upload,web}.htm` AJAX 前缀 `admin/vpn/easytier`→`admin/services/easytier`（修「加载超时/一直收集数据」）；②`/usr/bin/easytier-web` 由 non-embed 换官方 embed 版（`8b181257…`，9,637,424 B，版本同为 2.7.2-2d5d1c9e-20261223；`easytier-core`/`easytier-cli` 二进制未动），修 `:11211` 网页控制台空白，并 `md5add update` 更新 556/555 行基线；③状态页 CPU 改 `/proc/<pid>/stat` 差分（原 `top -b -n1` 恒 0%）。
+- 自用版/公开版同步重打：内核/模块/DTB 不变，rootfs 为 squashfs 4.0 xz 1MiB/no-xattrs/all-root；`sysupgrade -T` 均 Signature check OK；数据面/单线自适应双栈探针/DDNS 已复验未受影响。维修记录见 `02-说明书/维修记录-20270101.md`。
