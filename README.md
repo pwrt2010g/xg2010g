@@ -15,14 +15,36 @@ Gemtek XG2010G（Airoha AN7581）自用 QWRT 定制固件，基于 naoki66 上�
 
 ## 20261226-ff201fh5 更新记录（v24）
 
-- **基线 = v23（20261223-ff201ff2）**，v23 全部行为/功能/补丁链保留；v24 = 内核升级 6.18.67 + v24x/fh 系列硬件加速与稳定性补丁 + 现网运行态/防护/脚本/配置全量打包进 rootfs。
-- **内核/模块/DTB（v24 新内核）**：Linux 6.18.67 `#14 SMP Sat Dec 26 08:30:00 UTC 2026`；Image 14,088,200 B MD5 `1b6a16c383e85a813359a018fdd47cb7`；gzip 5,918,666 B MD5 `28ea84d51cfcdcca186ea5d5ad756102`；DTB 24,876 B MD5 `3f9a5d6141e8010492a37fd98232a363`；模块 `nf_flow_table.ko` `7200600a…`、`nf_flow_table_inet.ko` `bffe4bc5…`、`nft_flow_offload.ko` `deccdb5b…`。
-- **内核/PPE 补丁**：crysister 998/999 适配（flowtable L2 padding、FDB/neigh/MTU 清理、RTL826x、TRNG、LRO 32K/WAN WRED、pause、410/413 等）；**963 双层 VLAN 压栈修复**（`vlan=816,100` / `ib1=6122xxxx`）；卸载诊断计数（`offload_diag` / `nf_flowtable_diag`）；`l2_claim_enable`；**路线 B `l2b_bind_ip`**（LAN→LAN 背靠背 10/10 3.46–3.49 Gbits/sec、TTL 128）；PSE 缓冲守卫 v2.3 保留、`PSE_FC_CFG=0x00A102EB`、`flow_stats: hardware`。
-- **rootfs 稳健化（fh4 起）**：`etc/init.d/dropbear` 加 `procd_append_param netdev "${ndev}"`（br-lan 重建 ifindex 变化后 dropbear 自动重启，SSH/LuCI 不断）；`rpcd` timeout 120→300；新增 `etc/sysctl.d/20-airoha-offload.conf`（`nf_conntrack_tcp_be_liberal=1`）与 `30-airoha-net.conf`（netdev_budget=600、netdev_max_backlog=8192、skb_defer_max=512、rmem/wmem_max=8MB、tcp_notsent_lowat=16384、tcp_pacing_ca_ratio=200）。
-- **现网运行态/防护/页面全量烘入（开机即恢复）**：三代理默认全关（OC/HP/PW enabled=0，OC 保留 rule/fake-ip-tun/cir1 配置不启动；dhcp 标准 resolvfile）；CPU 超频默认 1200/performance（`/etc/airoha-oc.conf`：`GOVERNOR=performance`/`MAX_FREQ=1200000`/`OC_MHZ=1200`）；新增 `probe-curl`、`lib-repull.sh`、`multiwan-redial-watchdog.sh`、`antiad-project.sh`、`boot-selfheal.sh`、`forensics.sh`、`etc/nftables.d/97-probe-port-mark.nft` 等；改写 `fw4-aftercare.sh`、`egress-intl-probe.sh`、`svc-watchdog.sh`、`sw-proxy`、`pon-cycle.sh`、`lib8-memguard.sh`、`proxy-bypass-apply.sh`、`luci.proxynode`/`luci.subhub`、`util_sing-box.lua`、`passwall/app.sh`+`nftables.sh`、`homeproxy/firewall_post.ut`+`generate_client.uc`、`init.d/{openclash,mwan3,homeproxy}`、`lib-observe.js`、`rc.local`、`crontabs/root` 等；cron 82 行（`multiwan-redial-wd`）；rc.local 启动 forensics/boot-selfheal；自建页面（lib-observe/proxynode/subhub/swproxy/blk/guard-observe/adblock-observe/ocboot/ledfx/ponled/wgstat 等）全保留；规则库/十库全量。
-- **防篡改基线**：`/etc/task-backup/md5sums.txt` 546→**555 行**（公开版）；`/etc/task-backup` 镜像、`archive-golden.tar.gz`、`cfgbase.tar.gz` 等保护体系就位；公开版离线 `md5sum -c` **555/555 OK**。
-- **固件交付**：`pwrt2010g-XG2010G-20261226-ff201fh5-airoha-an7581-gemtek_xg2010g-ubi-squashfs-sysupgrade.itb`（发布附件 ASCII 别名 `…-sysupgrade-tuominban.itb`），191,485,197 B，MD5 `753a2d0adaed957787b2e8e97826b8a1`，SHA256 `45691f17b712ae43bdd7ea604d4e3ba943bf039437904863364250e98e503c08`；rootfs 185,532,416 B MD5 `030707bfec5f53e66fb7d9364f0e707a`；FIT `QWRT XG2010G 20261226-ff201fh5 FIT`；`fwtool` 元数据 version/revision=`20261226-ff201fh5`；`sysupgrade -T` → **Signature check OK**；OTA `config-epoch=3` 不变；首次刷入请修改默认 root 口令并按需填写 PPPoE/代理节点/IPTV 列表。
-- **兼容/回退**：v23 `20261223-ff201ff2`（49,538,316 B `db18e053…`）、v22 `20261221-ff201ff1` 等原件见 Releases；`sysupgrade -T` 后 `sysupgrade -n` 刷回；异常走 U-Boot Web，勿点“重建 UBI”。
+> **一句话：** v24 = v23 的全部能力 + 内核 6.18.67 新补丁链（PPE/flowtable/VLAN/TRNG/RTL826x/LRO+WRED）+ 一大批“测速重启/自环/断线/重建掉 SSH”类修复 + 把当前机器的三代理全关/超频 1200/看门狗/自建页面/规则库现状整机烘进 rootfs，空白刷入开机即恢复现状。
+
+### 一、比 v23 多了什么（新增）
+
+- **新内核/模块/DTB**：Linux 6.18.67 `#14 SMP Sat Dec 26 08:30:00 UTC 2026`；Image `1b6a16c383e85a813359a018fdd47cb7`、gzip `28ea84d51cfcdcca186ea5d5ad756102`、DTB `3f9a5d6141e8010492a37fd98232a363`；`nf_flow_table.ko 7200600a…`、`nf_flow_table_inet.ko bffe4bc5…`、`nft_flow_offload.ko deccdb5b…`。
+- **新内核/PPE 补丁链**：crysister 998/999 去重适配（998-01 flowtable L2 padding、964+999-z FDB 刷新、999-zzc RTL826x、999-zze TRNG 加固、999-zzf LRO 32K + WAN WRED、999-zzb 四网口 QoS 通道映射、999-zzm/zzp、GDM2 PAD_EN、410/413、cpufreq/OPP 等）；**963 双层 VLAN 压栈修复**（`vlan=816,100` / `ib1=6122xxxx`）；**路线 B `l2b_bind_ip`**（LAN→LAN 背靠背 10/10 3.46–3.49 Gbits/sec、TTL 128）；卸载诊断计数 `offload_diag` / `nf_flowtable_diag` 与 `l2_claim_enable` A/B 开关；ff5 的 10G LAN 默认 `mode=2`；ff8 的 GDM2 PSE Port2 IQ 自愈看门狗（默认 mode=3/128/5s/3 次）。
+- **rootfs 稳健化（fh4）**：`etc/init.d/dropbear` 增加 `procd_append_param netdev "${ndev}"`；`rpcd` timeout 120→300；新增 `etc/sysctl.d/20-airoha-offload.conf`（`nf_conntrack_tcp_be_liberal=1`）与 `30-airoha-net.conf`（netdev_budget=600 / backlog=8192 / skb_defer_max=512 / rmem·wmem_max=8MB / tcp_notsent_lowat=16384 / tcp_pacing_ca_ratio=200）。
+- **新增护航脚本/规则**：`/usr/bin/probe-curl`、`/usr/bin/lib-repull.sh`、`/usr/bin/multiwan-redial-watchdog.sh`（多线断线 120s 判定/600s 冷却/单轮最多重拨 1 条）、`/usr/bin/antiad-project.sh`、`/root/boot-selfheal.sh`、`/root/forensics.sh`、`/etc/nftables.d/97-probe-port-mark.nft`（`socket cgroupv2 probe` 打 `0x4000` 的 early `mangle-5`/late `mangle+2` 两条 output 链）、`dnsmasq_openclash_chnroute{6,}_pass.conf`。
+- **新增/补齐自建页面与面板**：运行库观察 `lib-observe`、节点选择 `proxynode`、订阅总控 `subhub`、三代理总控 `swproxy`、关键词黑名单 `blk`、防护观察 `guard-observe`、广告观察 `adblock-observe`，加上原有 `ocboot / ledfx / ponled / wgstat / phyreset / airoha_npu` 全保留；`mwan3` 配置原样保留。
+- **现网防护/规则库全量烘入**：三代理（OpenClash/PassWall/HomeProxy）十库与规则集（passwall rules、openclash rule_provider/GeoSite/Country/MMDB/ipset、homeproxy resources、proxy-libs、dnsmasq geo-ads/anti-ad、v2ray geosite）、`task-backup` 防篡改镜像与 `md5sums.txt`（公开版 **555 行**）、`archive-golden.tar.gz`、`hkfilter`、主题包、cron（82 行，新增 `multiwan-redial-wd`）、`rc.local` 启动 `forensics.sh` 与 `boot-selfheal.sh`。
+- **启动状态（v24 现状固化）**：三代理默认全关（OC/HP/PW `enabled=0`，OC 保留 `rule/fake-ip-tun/cir1` 配置但不启动；dhcp 走标准 resolvfile）；CPU 超频默认 **1200MHz / performance**（`/etc/airoha-oc.conf`：`OC_MHZ=1200`、`GOVERNOR=performance`、`MAX_FREQ=1200000`），`ocboot` 页面可改。
+
+### 二、比 v23 修了什么（修复）
+
+- **测速/突发流量重启类**：`airoha_ppe_foe_flow_stats_update()` 禁流统计改道（不再把 PPE 卸载流灌到 PSE 端口 6 / CDM3 / NPU）；PSE 缓冲守卫保留 v2.3 健康感知（OQ 空 + WAN ping 双通才判健康，连续不健康才重启；高水位 1 小时低速率才判卡死）。
+- **flowtable/卸载状态机**：960 有流改 MTU 清流、962 邻居变更重绑、965 FDB/neighbor 变更清理、966 隐藏工作队列上限修正为 `nf_ft_offload_{add,del,stats}` 1/1/3→默认 `1024/1024/1024`、961 flow 生命周期序列化、986-07 跨 ingress L2 冲突拒绝硬件编程、ff8①② 上游 flowtable unbind 前清硬件流 + FDB move teardown（AP/桥接漫游；路由到桥流实测 `dst_invalid/gc_dst_invalid` 0→2→4 并重卸载）。
+- **LAN→LAN 5G 间歇掉速**：fh3 路线 B `l2b_bind_ip`（CPU 上交的 UNB 5T 桥接流用 bridge 模板直接绑 BND），背靠背 10/10 提到 3.46–3.49 Gbits/sec，TTL 保持 128。
+- **br-lan 重建后 SSH/LuCI 掉线**：dropbear 加 `procd netdev` 跟踪——`/sbin/ifup lan` 重建 br-lan（ifindex 10→21）后 procd 自动重启 dropbear，SSH 约 16s 恢复。
+- **rpcd 慢调用被强杀**：timeout 120→300。
+- **offload 流回慢路径被误判 INVALID**：`nf_conntrack_tcp_be_liberal=1`。
+- **三代理互杀/自环/竞态（v24 现状护航修复）**：mwan3 出站 OR 标记 `0x100/0x200/0x300` 致 HP `meta mark 16384` 精确匹配失效 → `firewall_post.ut` 改掩码匹配并补 `mark & 0xff == 0xff` 豁免；HP direct-out `routing_mark=255` 自环同法修复；PW LAN 侧 link-local/组播（`ff00::/8`、`fe80::/10`、`224.0.0.0/4`、`255.255.255.255`）漏豁免致 tproxy 自放大 → `nftables.sh` 补齐；HP/PW eBPF shared UDP 改 `socket_assign` + `dns_mode=off` 时 PW 补 DNS 53 redirect；PW `restart` 锁丢更新致 setProbe 不生效 → `luci.proxynode` v6 收敛 worker + `flock -w 300`；OC `start_fail()` 不再 `uci set enable=0` 丢配置，并在建链首行补 `probe-bypass` cgroup return；`mwan3 init` 漂移（`del/add_script_mwan3`）改空操作。
+- **多线/光路**：`multiwan-redial-watchdog.sh` 单线断网自动重拨（实测 ifdown→121s 重拨→12s 恢复）；`pon-cycle.sh` v5–v7 删掉 `ip link set pon0 down/up`（修 PON 红灯/卡死），改为滚动逐线、只复位不通线（缺 v4/v6 或国际探针非 ok 才 cycle）。
+- **火线探针双通道**：`egress-intl-probe.sh` v8 迁入 `cgroup2/probe`，去掉模式门禁（OC global/cir2/redir-host、HP/PW 反转档都能测）；`probe-curl` + `97-probe-port-mark.nft` 覆盖 OC `nat output`；`PROBE_NO_SETGID=1` 普通 curl 兜底，`fw4-aftercare.sh` 分钟级自愈 `probe-bypass` 与 `probe_port_heal`；`intl-watchdog.sh` v8 真全断连续 3 次依次重拨。
+- **OC 订阅/配置**：订阅下载失败不再把配置清空；`china_ip_route=2` 反转 + `proxy_mode=direct` 时 `respect-rules=false`、nameserver 换 223.5.5.5/119.29.29.29、境外域名策略回落 223.5.5.5。
+
+### 三、交付与校验
+
+- **固件**：`pwrt2010g-XG2010G-20261226-ff201fh5-airoha-an7581-gemtek_xg2010g-ubi-squashfs-sysupgrade.itb`（发布附件 ASCII 别名 `…-sysupgrade-tuominban.itb`），191,485,197 B，MD5 `753a2d0adaed957787b2e8e97826b8a1`，SHA256 `45691f17b712ae43bdd7ea604d4e3ba943bf039437904863364250e98e503c08`；rootfs 185,532,416 B MD5 `030707bfec5f53e66fb7d9364f0e707a`；FIT `QWRT XG2010G 20261226-ff201fh5 FIT`；fwtool meta version/revision=`20261226-ff201fh5`；`sysupgrade -T` → **Signature check OK**；OTA `config-epoch=3` 不变。
+- **开机即用**：空白刷入开机后三代理全关、超频 1200/perf、三拨/mwan3、看门狗/防护/规则库/自建页面就位；首次刷入请修改默认 root 口令并按需填写 PPPoE、代理节点订阅与 IPTV 列表。
+- **回退**：v23 `20261223-ff201ff2`（49,538,316 B `db18e053…`）及更早版本见 Releases；`sysupgrade -T` 后 `sysupgrade -n` 刷回，异常走 U-Boot Web（勿点“重建 UBI”）。
 
 ## 20261223-ff201ff2 更新记录（v23）
 
